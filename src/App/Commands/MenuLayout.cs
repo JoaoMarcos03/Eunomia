@@ -104,7 +104,7 @@ public static class MainMenuLayout
         new("_Go to",
         [
             I("goto.previousTab"), I("goto.nextTab"), I("query.previousResult"), I("query.nextResult"), S,
-            I("goto.tableFilter"), I("goto.tree"), I("goto.queryResults"), I("goto.multiColumnFilter"),
+            I("goto.quickOpen"), I("goto.tableFilter"), I("goto.tree"), I("goto.queryResults"), I("goto.multiColumnFilter"),
             I("goto.tab1"), I("goto.tab2"), I("goto.tab3"), I("goto.tab4"), I("goto.tab5"),
         ]),
         new("_Help",

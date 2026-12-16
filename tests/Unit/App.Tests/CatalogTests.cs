@@ -156,6 +156,22 @@ public sealed class CatalogTests
     }
 
     [Fact]
+    public void QuickOpenHasItsOwnShortcutAndIsInTheGoToMenu()
+    {
+        var quickOpen = Registry.Get("goto.quickOpen");
+
+        // Ctrl+P stays HeidiSQL's Print (FAM-K01), so quick open (roadmap Q.6) takes a free chord.
+        Assert.Equal(KeyChord.Parse("Ctrl+Shift+O"), quickOpen.DefaultShortcut);
+        Assert.Equal("list.print", Registry.FindByHeidiSqlAction("actPrintList")!.Id);
+        Assert.Equal(KeyChord.Parse("Ctrl+P"), Registry.Get("list.print").DefaultShortcut);
+        Assert.Null(quickOpen.HeidiSqlAction);
+        Assert.Null(quickOpen.AvailableIn);
+        Assert.Contains(HeidiSqlCatalog.Categories, c => c == quickOpen.Category);
+        var goTo = MainMenuLayout.Menus.Single(m => m.Caption == "_Go to");
+        Assert.Contains(goTo.Items, e => e is CommandEntry { CommandId: "goto.quickOpen" });
+    }
+
+    [Fact]
     public void ItemsOutsideTheMvpGetAVersion()
     {
         foreach (var id in new[] { "tools.userManager", "tools.flushHosts", "tools.bulkTableEditor" })
