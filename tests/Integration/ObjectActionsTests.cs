@@ -131,9 +131,9 @@ public sealed class ObjectActionsTests : IAsyncLifetime
             await ObjectActions.RunAsync(_host, [Services.Ddl.CreateDatabase(other, "utf8mb4_unicode_ci")], Ct);
             Assert.Equal("utf8mb4_unicode_ci", await Scalar($"SELECT DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = '{other}'"));
 
-            // The database in USE switches to another one before the DROP.
+            // The database in USE switches to another one before the DROP; a stale sibling (dropped elsewhere) is skipped.
             await _host.UseDatabaseAsync(other, Ct);
-            await ObjectActions.DropDatabaseAsync(_host, other, [other, _database], Ct);
+            await ObjectActions.DropDatabaseAsync(_host, other, [other, _database + "_gone", _database], Ct);
 
             Assert.Equal(_database, _host.CurrentDatabase);
             Assert.Null(await Scalar($"SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = '{other}'"));
