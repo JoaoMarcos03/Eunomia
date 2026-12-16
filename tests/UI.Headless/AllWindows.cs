@@ -31,6 +31,7 @@ internal static class AllWindows
         [typeof(LargeFilesDialog)] = () => new LargeFilesDialog([(@"C:\a.sql", 1L)]),
         [typeof(TextEditorWindow)] = () => new TextEditorWindow("Edit text", "x", null, binary: false),
         [typeof(ChoiceDialog)] = () => new ChoiceDialog("Choice", "Pick:", ["a", "b"], "a"),
+        [typeof(QueryParametersDialog)] = () => new QueryParametersDialog(["id"], new Dictionary<string, Eunomia.Engine.Sql.QueryParameterValue>()),
         [typeof(SqlHelpWindow)] = () => new SqlHelpWindow((_, _) => Task.FromResult(new SqlHelp(null, null, null, [])), null),
         [typeof(FindTextDialog)] = () => new FindTextDialog(new FindTextServices(
             new MySqlDialect(MySqlConnectionFactory.ParseIdentity("10.4.32-MariaDB", null)), ["shop"], "shop", null,

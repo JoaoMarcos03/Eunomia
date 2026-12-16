@@ -14,6 +14,7 @@ Visible changes to Eunomia, in the [Keep a Changelog](https://keepachangelog.com
 - Preferences › Grid formatting › "Lower the memory limits to fit this computer" (on by default): below 8 GB of memory, the limits for results in memory follow the computer (all results: an eighth of the memory, at least 256 MB; one result: a quarter of that, at least 64 MB); values set lower are kept. The page shows the computer's processors and memory.
 - Data tab: while a table loads, the label shows the time taken and "(Esc to cancel)"; after cancelling, it says how many rows were loaded.
 - Status bar aggregates of the selection (Data tab and query results): with two or more rows selected, the focused column's Count and, for numbers, Sum, Avg, Min and Max (Min and Max for dates). NULL is ignored, text only counts, DECIMAL adds up exactly; computed in the background, up to 5 million cells. Clicking them copies the text.
+- Query parameters: a `:name` in the SQL editor asks for its value before the query runs (everything, the selection or the statement under the cursor), as Auto (numbers as is, otherwise quoted text), Text, Raw SQL or NULL; the values are remembered per tab while the app is open, and Cancel does not run. Strings, backticks, comments, `::`, `:=` and `:1` are left alone (user guide, "Query tabs").
 - Export database as SQL: with the tree's **Group objects by type** on, the objects show in the same groups (Tables, Views, Procedures, Functions, Triggers, Events); checking a group checks its visible objects (#5).
 
 ### Changed

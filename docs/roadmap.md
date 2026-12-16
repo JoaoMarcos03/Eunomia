@@ -32,7 +32,7 @@ Done on 2 Nov: export to a database or server, Data tab by default, fast and rea
 | Q.4 | Pending changes in the Data tab: edits kept until Commit (Ctrl+S), with a preview of the SQL | Safer bulk edits; what TablePlus and DataGrip do | P1 | M | — |
 | Q.5 | Status bar aggregates of the selected cells (count, sum, average, min, max) | Quick checks without a query. Done (16 Dec): focused column of the selected rows, `SelectionAggregator` (exact DECIMAL, background, 5 million cells at most); click copies | P1 | S | — |
 | Q.6 | Quick open (Ctrl+P): fuzzy search of tables, views and routines across open sessions | Faster than the tree on servers with many databases | P1 | S | — |
-| Q.7 | Run the statement under the caret (Ctrl+Enter) and query parameters (`:name` asks for a value) | Everyday editor flow of modern clients | P1 | S | — |
+| Q.7 | Run the statement under the caret (Ctrl+Enter) and query parameters (`:name` asks for a value) | Everyday editor flow of modern clients | Done (16 Dec): Ctrl+Shift+F9 runs the statement under the cursor; `:name` through `QueryParameters` (Engine.Sql) and `QueryParametersDialog` | S | — |
 | Q.8 | Schema compare between two databases or sessions, with the ALTER script | Deployments and drift checks; builds on the export to a server | P2 | L | — |
 | Q.9 | Reopen closed tab (Ctrl+Shift+T) and pinned query tabs | Small, frequent annoyance | P2 | S | — |
 | Q.10 | Credential providers (ADR-21 extension point): passwords from 1Password/Bitwarden/Vault, AWS RDS IAM tokens | Team setups without saved passwords | P2 | M | Q.1 |

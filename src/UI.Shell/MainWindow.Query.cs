@@ -74,6 +74,9 @@ public sealed partial class MainWindow
         public (DateTime, long)? FileStamp { get; set; }
 
         public List<ResultView> Results { get; } = [];
+
+        /// <summary>Values last typed for the <c>:name</c> query parameters (Q.7), for this session of the app.</summary>
+        public Dictionary<string, QueryParameterValue> ParameterValues { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>A result tab: the result, the session that produced it, the local sort order and the view shown (before the local filter).</summary>
@@ -476,6 +479,11 @@ public sealed partial class MainWindow
         {
             return;
         }
+        if (await BindQueryParametersAsync(state, session, statements, text) is not { } bound)
+        {
+            return;
+        }
+        (statements, text) = bound;
         if (session.Definition.AsksBeforeWrites
             && statements.Where(s => !Engine.Execution.ReadOnlyPolicy.IsAllowed(s.Text)).ToList() is { Count: > 0 } changes)
         {
