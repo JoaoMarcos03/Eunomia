@@ -31,7 +31,7 @@ Done on 2 Nov: export to a database or server, Data tab by default, fast and rea
 | Q.3 | Environment tags per session (production/staging/dev) with a coloured title bar and a confirmation for writes on production | The most common way to break production is the wrong window | P1 | S | — |
 | Q.4 | Pending changes in the Data tab: edits kept until Commit (Ctrl+S), with a preview of the SQL | Safer bulk edits; what TablePlus and DataGrip do | P1 | M | — |
 | Q.5 | Status bar aggregates of the selected cells (count, sum, average, min, max) | Quick checks without a query | P1 | S | — |
-| Q.6 | Quick open (Ctrl+P): fuzzy search of tables, views and routines across open sessions | Faster than the tree on servers with many databases | P1 | S | — |
+| Q.6 | Quick open (Ctrl+Shift+O; Ctrl+P stays HeidiSQL's Print): fuzzy search of databases, tables, views, routines, triggers and events across open sessions, from the metadata cache. Done on 16 Dec | Faster than the tree on servers with many databases | P1 | S | — |
 | Q.7 | Run the statement under the caret (Ctrl+Enter) and query parameters (`:name` asks for a value) | Everyday editor flow of modern clients | P1 | S | — |
 | Q.8 | Schema compare between two databases or sessions, with the ALTER script | Deployments and drift checks; builds on the export to a server | P2 | L | — |
 | Q.9 | Reopen closed tab (Ctrl+Shift+T) and pinned query tabs | Small, frequent annoyance | P2 | S | — |

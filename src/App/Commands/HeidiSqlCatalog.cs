@@ -140,6 +140,8 @@ public static class HeidiSqlCatalog
         yield return C("tools.preferences", "Preferences", "Tools", null, "actPreferences", "preferences");
         // Not in HeidiSQL (roadmap 1.x #11): finds any command by name, without moving the others.
         yield return C("tools.commandPalette", "Command palette ...", "Tools", "Ctrl+Shift+P", null, "find", "Find a command by name and run it");
+        // Not in HeidiSQL (roadmap Q.6): Ctrl+P is HeidiSQL's Print (actPrintList), so quick open takes Ctrl+Shift+O.
+        yield return C("goto.quickOpen", "Quick open ...", "Various", "Ctrl+Shift+O", null, "find", "Find a table, view, routine, trigger, event or database of any open session and open it");
         yield return C("tools.preferencesLogging", "Logging preferences", "Tools", null, "actPreferencesLogging", "preferences");
         yield return C("tools.preferencesData", "Data grid preferences", "Tools", null, "actPreferencesData", "preferences");
         yield return C("tools.flushHosts", "Hosts", "Tools", null, "actFlushHosts", availableIn: AfterMvp);

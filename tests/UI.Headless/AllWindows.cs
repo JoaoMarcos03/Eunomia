@@ -49,6 +49,7 @@ internal static class AllWindows
         [typeof(SqlExportDialog)] = () => new SqlExportDialog(new SqlExportSettings(), ["shop"],
             (_, _) => Task.FromResult<IReadOnlyList<DbObjectInfo>>([]), (_, _, _) => throw new InvalidOperationException()),
         [typeof(CommandPaletteWindow)] = () => new CommandPaletteWindow(CommandPaletteTests.Sample),
+        [typeof(QuickOpenWindow)] = () => new QuickOpenWindow([new Eunomia.App.Search.QuickOpenItem(Guid.Empty, "local", "shop")]),
         [typeof(CopyTableDialog)] = () => new CopyTableDialog(CopyTableDialogTests.Fake()),
         [typeof(MaintenanceDialog)] = () => new MaintenanceDialog(MaintenanceDialogTests.Fake()),
         [typeof(CsvImportDialog)] = () => new CsvImportDialog(new CsvImportSettings(), ["shop"],

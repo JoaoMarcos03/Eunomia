@@ -6,6 +6,7 @@ Visible changes to Eunomia, in the [Keep a Changelog](https://keepachangelog.com
 
 ### Added
 
+- Quick open (**Ctrl+Shift+O**, Go to ▸ Quick open; roadmap Q.6): fuzzy search of the databases, tables, views, routines, triggers and events of every open session, from the metadata already loaded (no queries while typing); Enter opens the result as the tree does (Data tab, or the editor for routines). Ctrl+P stays HeidiSQL's Print.
 - Update check: at startup, at most once a day and a few seconds after the window opens, one anonymous request to the project's GitHub releases; a bar under the toolbar says when a newer version is out, with **Open release page**, **Skip this version** and **Turn off update checks**. Pre-releases are offered only to pre-release builds. Help › Check for updates asks at once; Preferences › General turns the startup check off. Nothing is downloaded or installed (user guide, "Update check"; threat model).
 - Run SQL file: a target dialog before the run, with the server's databases (searchable). For files that select their own database with `USE`, **As in the file** or **Everything in the database above** (the file's `USE` and `CREATE`/`DROP`/`ALTER DATABASE` are skipped). The progress window shows the server and the database, and follows the file's `USE`.
 - Export database as SQL: rows of the **Server: <session>** outputs in the session colour, as in the tree; the target database box is searchable ("Type to search"; the arrow lists them all); an export with errors ends with a message listing the objects that failed.
