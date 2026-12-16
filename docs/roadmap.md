@@ -15,8 +15,8 @@ Order of priority (the same as the principles in spec section 2): first what pro
 | 1.3 | Code signing: Authenticode on Windows, Apple Developer ID and notarisation | Without it SmartScreen and Gatekeeper warn on every install | P0 | S | Certificates (cost) |
 | 1.4 | Installers: MSI or winget (Windows), `.dmg` (macOS), `.deb`/`.rpm` or Flatpak/AppImage (Linux) | Today there are a ZIP, an `.app` in a zip and a tar.gz with `install.sh` | P0 | M | Packaging tools, choice of channels |
 | 1.5 | Updates: an opt-in check with the signature validated before installing (spec section 23.2) | Shipping security fixes | P0 | M | Item 1.3 |
-| 1.6 | License (ADR-16), `LICENSE` and a `SECURITY.md` with the vulnerability disclosure process | Without a license nobody can legally use it; without a security channel, flaws arrive through public issues | P0 | S | Author's decision |
-| 1.7 | Make the repository public | The code is already in a repository with fresh history and only fictitious data | P0 | S | The license decision |
+| 1.6 | License (ADR-16), `LICENSE` and a `SECURITY.md` with the vulnerability disclosure process | Without a license nobody can legally use it; without a security channel, flaws arrive through public issues | Done (16 Dec): GPL-3.0-only core (open core, CLA), `LICENSE`, `SECURITY.md` with GitHub private vulnerability reporting | S | — |
+| 1.7 | Make the repository public | The code is already in a repository with fresh history and only fictitious data | P0 | S | Turn on private vulnerability reporting in the repository settings (`SECURITY.md`) |
 | 1.8 | linux-arm64 with NativeAOT (today self-contained with JIT) | Faster startup on Raspberry Pi and ARM Linux | P1 | S | ARM runner or a cross-compile sysroot in CI |
 | 1.9 | Transaction state from the protocol (`SERVER_STATUS_IN_TRANS`) instead of reading the statements | The current tracking does not see a `COMMIT` inside a routine | P1 | M | An API in MySqlConnector (or a contribution to the project) |
 

@@ -19,7 +19,7 @@ One ADR per decision in section 29 of the specification. ADRs 01 and 03 to 20 tr
 | [ADR-13](ADR-13-autocomplete.md) | Autocomplete | Accepted |
 | [ADR-14](ADR-14-schema-visualizer.md) | Schema Visualizer | Accepted |
 | [ADR-15](ADR-15-plugins.md) | Plugins | Accepted |
-| [ADR-16](ADR-16-license-clean-room.md) | License and clean room | Open |
+| [ADR-16](ADR-16-license-clean-room.md) | License and clean room (GPL-3.0 core, open core) | Decided (16 Dec 2026) |
 | [ADR-17](ADR-17-output-compatibility.md) | Output compatibility | Accepted |
 | [ADR-18](ADR-18-filter-engine.md) | Regex filter engine | Accepted |
 | [ADR-19](ADR-19-divergences-d9-d10.md) | UX divergences D9 and D10 | Accepted |
