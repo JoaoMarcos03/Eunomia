@@ -4,10 +4,12 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Eunomia.App.Objects;
+using Eunomia.App.Search;
 using Eunomia.App.Settings;
 using Eunomia.UI.Controls.Common.Input;
 using Eunomia.UI.Controls.Tree;
 using Eunomia.UI.Shell;
+using Eunomia.UI.Shell.Views;
 using static Eunomia.UI.Headless.Tests.RealServer;
 
 namespace Eunomia.UI.Headless.Tests;
@@ -166,7 +168,38 @@ public sealed class FilterBoxTests
             window.Tree.Tree.FocusedNode = Child(dbNode, "t");
             await WaitAsync(() => window.DataGrid.RowCount == 4 ? "ok" : null);
 
-            // The search runs on the server: only "rui" and "rita", and grid row 0 is "rui".
+            // Find (Ctrl+F) does not find "bob" in the 4 rows loaded: No leaves the grid as it is; Yes searches the whole
+            // table through the filter panel, on the server, and finds it without Next or Show all.
+            window.SearchDialogOverride = (_, _, targets, target) => new SearchRequest(new SearchOptions { Find = "bob" }, target, false);
+            string? question = null;
+            window.SearchWholeTableOverride = q =>
+            {
+                question = q;
+                return false;
+            };
+            window.DataGrid.Focus();
+            Assert.True(await context.Commands.ExecuteAsync("search.find"));
+            Assert.Equal("\"bob\" was not found in the 4 rows loaded.\n\nSearch the whole table on the server? The grid shows the matching rows, with the text in the filter panel.", question);
+            Assert.Equal(4, window.DataGrid.RowCount);
+            Assert.Null(window.DataBrowser!.Options.Search);
+            window.SearchWholeTableOverride = _ => true;
+            Assert.True(await context.Commands.ExecuteAsync("search.find"));
+            await WaitAsync(() => window.DataGrid.RowCount == 1 && window.DataGrid.GetDisplayText(0, 1) == "bob" ? "ok" : null);
+            Assert.Equal("bob", window.LocalFilterBox.Text);
+            Assert.True(window.FilterPanel.IsVisible);
+
+            // With every matching row loaded there is nothing more to offer.
+            question = null;
+            window.SearchWholeTableOverride = q =>
+            {
+                question = q;
+                return true;
+            };
+            window.SearchDialogOverride = (_, _, targets, target) => new SearchRequest(new SearchOptions { Find = "zzz" }, target, false);
+            Assert.True(await context.Commands.ExecuteAsync("search.find"));
+            Assert.Null(question);
+
+            // Only "rui" and "rita", and grid row 0 is "rui".
             window.LocalFilterBox.Text = "r";
             await window.ApplyLocalFilterAsync();
             await WaitAsync(() => window.DataGrid.RowCount == 2 && window.LocalFilterInfo.Text == "2 matching rows." ? "ok" : null);
