@@ -10,6 +10,11 @@ namespace Eunomia.UI.Shell.Views;
 /// <summary>Help › About (and "About" in the Session Manager): logo, name, version and the runtime environment.</summary>
 public sealed class AboutDialog : Window
 {
+    internal const string Copyright = "Copyright © 2026 João Marcos";
+
+    internal const string LicenseNotice =
+        "Free software under the GNU General Public License, version 3 (see LICENSE). It comes with ABSOLUTELY NO WARRANTY.";
+
     /// <param name="runtime">Environment line; by default the running .NET version (the snapshots pin it).</param>
     public AboutDialog(string version, string? runtime = null)
     {
@@ -33,6 +38,9 @@ public sealed class AboutDialog : Window
             Margin = new Thickness(0, 8, 0, 0),
         });
         text.Children.Add(Themed.Bind(new TextBlock { Text = runtime ?? $".NET {Environment.Version}, Avalonia 12" }, TextBlock.ForegroundProperty, "text.muted"));
+        // The "Appropriate Legal Notices" of GPL-3.0 section 5(d) (ADR-16): copyright, license and no warranty.
+        text.Children.Add(new TextBlock { Text = Copyright, Margin = new Thickness(0, 8, 0, 0) });
+        text.Children.Add(Themed.Bind(new TextBlock { Text = LicenseNotice, TextWrapping = TextWrapping.Wrap }, TextBlock.ForegroundProperty, "text.muted"));
 
         var top = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 20, 20, 12) };
         top.Children.Add(logo);

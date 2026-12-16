@@ -119,6 +119,15 @@ public sealed class SqlSplitterTests
     }
 
     [Fact]
+    public void BackslashBeforeTheClosingQuoteEndsTheStringOnlyWithNoBackslashEscapes()
+    {
+        const string sql = @"'C:\'; SELECT 1";
+
+        Assert.Equal([@"'C:\'", "SELECT 1"], [.. SqlSplitter.Split(sql, backslashEscapes: false).Select(s => s.Text)]);
+        Assert.Equal([sql], [.. SqlSplitter.Split(sql).Select(s => s.Text)]);
+    }
+
+    [Fact]
     public void MultiCharacterDelimiter()
     {
         Assert.Equal(["SELECT 1", "SELECT 2"], Texts("SELECT 1 $$ SELECT 2 $$", "$$"));

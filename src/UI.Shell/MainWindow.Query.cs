@@ -74,6 +74,9 @@ public sealed partial class MainWindow
         public (DateTime, long)? FileStamp { get; set; }
 
         public List<ResultView> Results { get; } = [];
+
+        /// <summary>Values last typed for the <c>:name</c> query parameters (Q.7), for this session of the app.</summary>
+        public Dictionary<string, QueryParameterValue> ParameterValues { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>A result tab: the result, the session that produced it, the local sort order and the view shown (before the local filter).</summary>
@@ -162,6 +165,7 @@ public sealed partial class MainWindow
             {
                 _context.Status.Position = grid.Selection.StatusText;
             }
+            ShowAggregates();
             SyncLocalFilterBox();
         };
         var state = new QueryTabState();
@@ -246,7 +250,7 @@ public sealed partial class MainWindow
         {
             var open = Sessions?.Connector.Find(id);
             var definition = open?.Definition ?? Sessions?.Catalog.Find(id);
-            return (open, definition?.Path ?? state.PinnedName, ArgbOf(definition?.Color), true);
+            return (open, definition?.Path ?? state.PinnedName, ArgbOf(definition?.DisplayColor), true);
         }
         var active = ActiveSession;
         return (active, active?.Name, ArgbOf(active?.Color), false);
@@ -256,7 +260,7 @@ public sealed partial class MainWindow
 
     /// <summary>Name of the target session in the query tab bar, with "(read-only)" for read-only sessions.</summary>
     private static string? TargetLabel(OpenSession? session, string? name) =>
-        name is null ? null : session?.Definition.ReadOnly == true ? name + " (read-only)" : name;
+        name is null ? null : (session?.Definition.ReadOnly == true ? name + " (read-only)" : name) + EnvironmentTag(session?.Definition);
 
     /// <summary>Target session indicator on every query tab: header, editor bar, gutter and results.</summary>
     private void UpdateQueryTargets()
@@ -462,7 +466,7 @@ public sealed partial class MainWindow
         var selected = scope == RunScope.Selection && editor.SelectionLength > 0;
         var text = selected ? editor.SelectedText : editor.Text;
         var lineOffset = selected ? editor.Document.GetLineByOffset(editor.SelectionStart).LineNumber - 1 : 0;
-        var statements = SqlSplitter.Split(text, _context.Settings.Query.Delimiter);
+        var statements = SqlSplitter.Split(text, _context.Settings.Query.Delimiter, session.Host.ServerServices?.Dialect.BackslashEscapes ?? true);
         if (scope is RunScope.Current or RunScope.Explain)
         {
             statements = SqlSplitter.StatementAt(statements, editor.CaretOffset) is { } current ? [current] : [];
@@ -475,7 +479,12 @@ public sealed partial class MainWindow
         {
             return;
         }
-        if (session.Definition.ConfirmChanges && !session.Definition.ReadOnly
+        if (await BindQueryParametersAsync(state, session, statements, text) is not { } bound)
+        {
+            return;
+        }
+        (statements, text) = bound;
+        if (session.Definition.AsksBeforeWrites
             && statements.Where(s => !Engine.Execution.ReadOnlyPolicy.IsAllowed(s.Text)).ToList() is { Count: > 0 } changes)
         {
             var preview = changes[0].Text.Length > 300 ? changes[0].Text[..300] + " ..." : changes[0].Text;
@@ -629,6 +638,7 @@ public sealed partial class MainWindow
             ApplyGridOptions(g.Control);
             g.Control.IsReadOnly = true;
             WatchForPreview(g.Control);
+            WatchAggregates(g.Control);
             g.Control.StatusChanged += (_, _) =>
             {
                 if (ReferenceEquals(view.ActiveGrid, g.Control))

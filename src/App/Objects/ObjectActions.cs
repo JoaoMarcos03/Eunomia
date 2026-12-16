@@ -140,6 +140,8 @@ public static class ObjectActions
         }, cancellationToken);
     }
 
+    private const int UnknownDatabase = 1049;
+
     /// <summary>
     /// Drop database. If it is the database in <c>USE</c>, switches to another one first (HeidiSQL does the same to avoid
     /// "database in use"); with no alternative, the connection is left without a database.
@@ -149,10 +151,20 @@ public static class ObjectActions
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(siblings);
         var services = host.ServerServices ?? throw new InvalidOperationException("Not connected.");
-        if (string.Equals(host.CurrentDatabase, database, StringComparison.Ordinal)
-            && siblings.FirstOrDefault(s => !string.Equals(s, database, StringComparison.Ordinal)) is { } other)
+        if (string.Equals(host.CurrentDatabase, database, StringComparison.Ordinal))
         {
-            await host.UseDatabaseAsync(other, cancellationToken).ConfigureAwait(false);
+            // The siblings come from the tree and may be stale: one dropped elsewhere meanwhile is skipped (1049 unknown database).
+            foreach (var other in siblings.Where(s => !string.Equals(s, database, StringComparison.Ordinal)))
+            {
+                try
+                {
+                    await host.UseDatabaseAsync(other, cancellationToken).ConfigureAwait(false);
+                    break;
+                }
+                catch (SessionOperationException e) when (e.Error.Code == UnknownDatabase)
+                {
+                }
+            }
         }
         await RunAsync(host, [services.Ddl.DropDatabase(database)], cancellationToken).ConfigureAwait(false);
     }

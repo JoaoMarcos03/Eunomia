@@ -297,6 +297,10 @@ public sealed partial class MainWindow
             ShowError(new InvalidOperationException("Cannot rename " + DatabaseObjectList.TypeName(obj.Kind).ToLowerInvariant()));
             return;
         }
+        if (!await ConfirmWritesAsync(open, $"Rename \"{obj.Name}\" to \"{e.Text}\"?"))
+        {
+            return;
+        }
         try
         {
             await ObjectActions.RunAsync(open.Host, [services.Dialect.Rename(obj, e.Text)], CancellationToken.None);

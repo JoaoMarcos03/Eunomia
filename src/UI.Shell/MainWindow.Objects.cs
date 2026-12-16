@@ -88,7 +88,7 @@ public sealed partial class MainWindow
     /// open sees which server they are about to delete on before confirming.
     /// </summary>
     private static string SessionLine(OpenSession session) =>
-        $"\n\nSession: {session.Name} ({session.Definition.Host}:{session.Definition.Port})";
+        $"\n\nSession: {session.Name} ({session.Definition.Host}:{session.Definition.Port}){EnvironmentTag(session.Definition)}";
 
     private async Task<(bool Ok, bool Verified)> ConfirmAsync(string title, string message, string? verification = null)
     {

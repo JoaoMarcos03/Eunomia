@@ -15,8 +15,8 @@ Order of priority (the same as the principles in spec section 2): first what pro
 | 1.3 | Code signing: Authenticode on Windows, Apple Developer ID and notarisation | Without it SmartScreen and Gatekeeper warn on every install | P0 | S | Certificates (cost) |
 | 1.4 | Installers: MSI or winget (Windows), `.dmg` (macOS), `.deb`/`.rpm` or Flatpak/AppImage (Linux) | Today there are a ZIP, an `.app` in a zip and a tar.gz with `install.sh` | P0 | M | Packaging tools, choice of channels |
 | 1.5 | Updates: an opt-in check with the signature validated before installing (spec section 23.2) | Shipping security fixes | P0 | M | Item 1.3 |
-| 1.6 | License (ADR-16), `LICENSE` and a `SECURITY.md` with the vulnerability disclosure process | Without a license nobody can legally use it; without a security channel, flaws arrive through public issues | P0 | S | Author's decision |
-| 1.7 | Make the repository public | The code is already in a repository with fresh history and only fictitious data | P0 | S | The license decision |
+| 1.6 | License (ADR-16), `LICENSE` and a `SECURITY.md` with the vulnerability disclosure process | Without a license nobody can legally use it; without a security channel, flaws arrive through public issues | Done (16 Dec): GPL-3.0-only core (open core, CLA), `LICENSE`, `SECURITY.md` with GitHub private vulnerability reporting | S | — |
+| 1.7 | Make the repository public | The code is already in a repository with fresh history and only fictitious data | P0 | S | Turn on private vulnerability reporting in the repository settings (`SECURITY.md`) |
 | 1.8 | linux-arm64 with NativeAOT (today self-contained with JIT) | Faster startup on Raspberry Pi and ARM Linux | P1 | S | ARM runner or a cross-compile sysroot in CI |
 | 1.9 | Transaction state from the protocol (`SERVER_STATUS_IN_TRANS`) instead of reading the statements | The current tracking does not see a `COMMIT` inside a routine | P1 | M | An API in MySqlConnector (or a contribution to the project) |
 
@@ -28,11 +28,11 @@ Done on 2 Nov: export to a database or server, Data tab by default, fast and rea
 | --- | --- | --- | --- | --- | --- |
 | Q.1 | Plugin engine with connection transports (ADR-21), first a WireGuard userspace transport | Databases behind a VPN without connecting the whole machine | P1 | L | Author's approval of ADR-21; authorisation for `wireguard-go`/netstack |
 | Q.2 | Export to a server in streaming (export and run overlap, no temporary file) | Today the dump is written in full before the run starts: double the time on big databases | P1 | M | — |
-| Q.3 | Environment tags per session (production/staging/dev) with a coloured title bar and a confirmation for writes on production | The most common way to break production is the wrong window | P1 | S | — |
+| Q.3 | Environment tags per session (production/staging/dev) with a coloured title bar and a confirmation for writes on production | The most common way to break production is the wrong window | Done (Dec): Session Manager › Advanced › Environment, `SessionEnvironment`, `AsksBeforeWrites` | S | — |
 | Q.4 | Pending changes in the Data tab: edits kept until Commit (Ctrl+S), with a preview of the SQL | Safer bulk edits; what TablePlus and DataGrip do | P1 | M | — |
-| Q.5 | Status bar aggregates of the selected cells (count, sum, average, min, max) | Quick checks without a query | P1 | S | — |
+| Q.5 | Status bar aggregates of the selected cells (count, sum, average, min, max) | Quick checks without a query. Done (16 Dec): focused column of the selected rows, `SelectionAggregator` (exact DECIMAL, background, 5 million cells at most); click copies | P1 | S | — |
 | Q.6 | Quick open (Ctrl+P): fuzzy search of tables, views and routines across open sessions | Faster than the tree on servers with many databases | P1 | S | — |
-| Q.7 | Run the statement under the caret (Ctrl+Enter) and query parameters (`:name` asks for a value) | Everyday editor flow of modern clients | P1 | S | — |
+| Q.7 | Run the statement under the caret (Ctrl+Enter) and query parameters (`:name` asks for a value) | Everyday editor flow of modern clients | Done (16 Dec): Ctrl+Shift+F9 runs the statement under the cursor; `:name` through `QueryParameters` (Engine.Sql) and `QueryParametersDialog` | S | — |
 | Q.8 | Schema compare between two databases or sessions, with the ALTER script | Deployments and drift checks; builds on the export to a server | P2 | L | — |
 | Q.9 | Reopen closed tab (Ctrl+Shift+T) and pinned query tabs | Small, frequent annoyance | P2 | S | — |
 | Q.10 | Credential providers (ADR-21 extension point): passwords from 1Password/Bitwarden/Vault, AWS RDS IAM tokens | Team setups without saved passwords | P2 | M | Q.1 |

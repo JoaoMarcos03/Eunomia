@@ -35,8 +35,8 @@ public sealed class OpenSession(SessionDefinition definition, SessionHost host)
 
     public string Name => Definition.Path;
 
-    /// <summary>Session colour (FAM-S02) as 0xRRGGBB, or <c>null</c>.</summary>
-    public uint? Color => Definition.Color;
+    /// <summary>Session colour (FAM-S02), or its environment's (Q.3), as 0xRRGGBB; <c>null</c> = none.</summary>
+    public uint? Color => Definition.DisplayColor;
 
     /// <summary>
     /// SQL language of the session's engine (names inserted in the editor, keywords and functions, highlighting); before
@@ -143,7 +143,8 @@ public sealed class SessionConnector(
             _prompted.Set(passwordKey, credentials.Password);
         }
         var settings = ToSettings(definition);
-        var host = new SessionHost(settings, new SessionServices
+        SessionHost? host = null;
+        host = new SessionHost(settings, new SessionServices
         {
             Provider = provider,
             Ssh = ssh,
@@ -151,7 +152,7 @@ public sealed class SessionConnector(
             Log = log is not null && definition.LogFilePath is { Length: > 0 } file && (definition.LogDdl || definition.LogDml)
                 ? new QueryFileLog(log, file, definition.LogDdl, definition.LogDml)
                 : log,
-            SplitScript = script => SqlSplitter.Split(script).Select(s => s.Text).ToList(),
+            SplitScript = script => SqlSplitter.Split(script, backslashEscapes: host?.ServerServices?.Dialect.BackslashEscapes ?? true).Select(s => s.Text).ToList(),
             Clock = _clock,
         });
         try

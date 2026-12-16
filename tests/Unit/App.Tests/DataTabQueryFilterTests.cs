@@ -25,6 +25,21 @@ public sealed class DataTabQueryFilterTests
         Assert.Throws<InvalidOperationException>(() => DataTabQuery.WhereClause(text));
     }
 
+    /// <summary>
+    /// With <c>NO_BACKSLASH_ESCAPES</c> the server ends the string at <c>\'</c>: the <c>;</c> after it separates a second
+    /// statement, so the filter is refused (with backslash escapes it is one open string).
+    /// </summary>
+    [Fact]
+    public void FilterFollowsTheSessionBackslashMode()
+    {
+        const string text = @"path = 'C:\'; DELETE FROM t; -- '";
+
+        Assert.Null(DataTabQuery.FilterError(text));
+        Assert.NotNull(DataTabQuery.FilterError(text, backslashEscapes: false));
+        Assert.Throws<InvalidOperationException>(() => DataTabQuery.WhereClause(text, backslashEscapes: false));
+        Assert.Throws<InvalidOperationException>(() => DataTabQuery.CombineWhere(text, null, backslashEscapes: false));
+    }
+
     [Fact]
     public void NamesWithCommasAndBackticksRoundTrip()
     {

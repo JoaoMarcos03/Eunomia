@@ -56,7 +56,7 @@ public sealed class HeidiGapsTests
             window.Tabs.SelectedItem = window.Tabs.HostTab;
             var host = window.HostView;
             host.SelectedItem = host.ProcessesTab;
-            var process = await WaitAsync(() => host.ProcessList.Roots.FirstOrDefault(n => n.Tag is ServerProcess { Info: { } info } && info.StartsWith("SELECT SLEEP", StringComparison.Ordinal)));
+            var process = await WaitAsync(() => host.ProcessList.Roots.FirstOrDefault(n => n.Tag is ServerProcess { Id: var id, Info: not null } && id == sleeperId));
             host.ProcessList.FocusedNode = process;
             var tabsBefore = window.Tabs.QueryTabs.Count;
             Assert.True(await context.Commands.ExecuteAsync("host.explainProcess"));

@@ -190,11 +190,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, the architectu
 
 ## Security
 
-Please do not report security problems in public issues; contact the maintainer privately instead. The [threat model](docs/threat-model.md) describes what Eunomia protects and how.
+Please do not report security problems in public issues: use GitHub's private vulnerability reporting, as described in [SECURITY.md](SECURITY.md). The [threat model](docs/threat-model.md) describes what Eunomia protects and how.
 
 ## License
 
-No license has been granted yet, so all rights are reserved. The source is visible for reference only.
+Copyright © 2026 João Marcos.
+
+Eunomia is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`), as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the license for details.
+
+The project follows an open-core model ([ADR-16](docs/adr/ADR-16-license-clean-room.md)): this repository is the GPL-3.0 core, and contributions are accepted under a Contributor License Agreement (see [CONTRIBUTING.md](CONTRIBUTING.md)), so that a separate commercial edition remains possible. Eunomia is a clean-room implementation and contains no HeidiSQL code. The third-party libraries it uses keep their own licenses (MIT, BSD or Apache-2.0).
 
 ## Acknowledgements
 

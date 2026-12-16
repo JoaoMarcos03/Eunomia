@@ -1,9 +1,12 @@
 namespace Eunomia.Engine.Sql.Splitting;
 
-/// <summary>Splitter resume point (section 13.3): absolute position in characters, line and the delimiter in effect.</summary>
-public readonly record struct SplitterPosition(long Offset, long Line, string Delimiter)
+/// <summary>
+/// Splitter resume point (section 13.3): absolute position in characters, line and the delimiter in effect, and whether a
+/// backslash escapes in strings (<c>false</c> when the session has <c>NO_BACKSLASH_ESCAPES</c>).
+/// </summary>
+public readonly record struct SplitterPosition(long Offset, long Line, string Delimiter, bool BackslashEscapes = true)
 {
-    public static SplitterPosition Start(string delimiter = ";") => new(0, 1, delimiter);
+    public static SplitterPosition Start(string delimiter = ";", bool backslashEscapes = true) => new(0, 1, delimiter, backslashEscapes);
 }
 
 /// <summary>A statement split in streaming, with absolute positions (in characters) in the whole text.</summary>
@@ -46,8 +49,13 @@ public sealed class StreamingSqlSplitter
     private bool _atLineStart;
     private bool _completed;
 
-    public StreamingSqlSplitter(string delimiter = ";")
-        : this(SplitterPosition.Start(delimiter))
+    /// <param name="delimiter">Delimiter at the start of the text.</param>
+    /// <param name="backslashEscapes">
+    /// <c>false</c> when the session has <c>NO_BACKSLASH_ESCAPES</c>: a backslash in a string is an ordinary character, as
+    /// the server reads it (see <see cref="SqlSplitter.Split"/>).
+    /// </param>
+    public StreamingSqlSplitter(string delimiter = ";", bool backslashEscapes = true)
+        : this(SplitterPosition.Start(delimiter, backslashEscapes))
     {
     }
 
@@ -64,6 +72,7 @@ public sealed class StreamingSqlSplitter
         ArgumentOutOfRangeException.ThrowIfNegative(start.Offset);
         ArgumentOutOfRangeException.ThrowIfLessThan(start.Line, 1);
         Delimiter = start.Delimiter;
+        BackslashEscapes = start.BackslashEscapes;
         _baseOffset = start.Offset;
         _line = start.Line;
         _statementLine = start.Line;
@@ -74,6 +83,9 @@ public sealed class StreamingSqlSplitter
 
     /// <summary>Delimiter in effect.</summary>
     public string Delimiter { get; private set; }
+
+    /// <summary>A backslash escapes the next character in strings (the session does not have <c>NO_BACKSLASH_ESCAPES</c>).</summary>
+    public bool BackslashEscapes { get; }
 
     /// <summary>Characters kept for the unfinished statement (to cap it at <c>max_allowed_packet</c>).</summary>
     public int PendingLength => _length - _statementStart;
@@ -99,7 +111,7 @@ public sealed class StreamingSqlSplitter
             return;
         }
         Scan(final: true, output);
-        Emit(_statementStart, _length, output, new SplitterPosition(_baseOffset + _length, _line, Delimiter));
+        Emit(_statementStart, _length, output, new SplitterPosition(_baseOffset + _length, _line, Delimiter, BackslashEscapes));
         _completed = true;
     }
 
@@ -108,6 +120,7 @@ public sealed class StreamingSqlSplitter
         var buffer = _buffer;
         var length = _length;
         var pos = _scan;
+        var backslashEscapes = BackslashEscapes;
         while (pos < length)
         {
             var c = buffer[pos];
@@ -116,7 +129,7 @@ public sealed class StreamingSqlSplitter
                 case State.Quoted:
                     // Inside strings (most of a dump) skips to the next character that matters.
                     var rest = buffer.AsSpan(pos, length - pos);
-                    var hit = _quote == '`' ? rest.IndexOfAny('`', '\n') : rest.IndexOfAny(_quote, '\\', '\n');
+                    var hit = _quote == '`' || !backslashEscapes ? rest.IndexOfAny(_quote, '\n') : rest.IndexOfAny(_quote, '\\', '\n');
                     if (hit < 0)
                     {
                         pos = length;
@@ -210,7 +223,7 @@ public sealed class StreamingSqlSplitter
                         goto Wait;
                     case CommandMatch.Yes:
                         // The DELIMITER line is not sent; the '\n' after it counts the line. Resuming comes after it.
-                        Emit(_statementStart, pos, output, new SplitterPosition(_baseOffset + pos + commandLength, _line, newDelimiter));
+                        Emit(_statementStart, pos, output, new SplitterPosition(_baseOffset + pos + commandLength, _line, newDelimiter, backslashEscapes));
                         Delimiter = newDelimiter;
                         pos += commandLength;
                         _statementStart = pos;
@@ -292,7 +305,7 @@ public sealed class StreamingSqlSplitter
                     }
                     else
                     {
-                        Emit(_statementStart, pos, output, new SplitterPosition(_baseOffset + pos + delimiter.Length, _line, delimiter));
+                        Emit(_statementStart, pos, output, new SplitterPosition(_baseOffset + pos + delimiter.Length, _line, delimiter, backslashEscapes));
                         pos += delimiter.Length;
                         _statementStart = pos;
                         _statementLine = _line;

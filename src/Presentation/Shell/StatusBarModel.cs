@@ -21,10 +21,17 @@ public sealed class StatusBarModel : ObservableObject
     private double? _progress;
     private string? _serverTooltip;
     private string _transaction = string.Empty;
+    private string _aggregates = string.Empty;
 
     public string Info { get => _info; set => Set(ref _info, value); }
 
     public string Position { get => _position; set => Set(ref _position, value); }
+
+    /// <summary>
+    /// Aggregates of the selected grid cells (roadmap Q.5): "Count: 5   Sum: 15 …", shown on the right of panel 0; empty
+    /// with fewer than 2 selected rows. A click copies them.
+    /// </summary>
+    public string Aggregates { get => _aggregates; set => Set(ref _aggregates, value); }
 
     public string Connected { get => _connected; set => Set(ref _connected, value); }
 

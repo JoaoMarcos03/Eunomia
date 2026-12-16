@@ -127,7 +127,8 @@ public sealed partial class MainWindow
             ShowEditError("The code must be a CREATE VIEW, PROCEDURE, FUNCTION, TRIGGER or EVENT statement.");
             return false;
         }
-        if (!await ConfirmImplicitCommitAsync(session))
+        if (!await ConfirmImplicitCommitAsync(session)
+            || !await ConfirmWritesAsync(session, $"Save {CodeCaption(created.Kind).Caption.ToLowerInvariant()} \"{created.Name}\"?"))
         {
             return false;
         }

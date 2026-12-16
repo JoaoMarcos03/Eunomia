@@ -101,17 +101,18 @@ public static class DataTabQuery
     /// single condition. The WHERE goes on the same connection that accepts several statements: a <c>;</c> in the middle
     /// (from pasted text, for example) would run the rest as another statement, so it is refused (<see cref="InvalidOperationException"/>).
     /// </summary>
-    public static string? WhereClause(string? text)
+    /// <param name="backslashEscapes">The session reads a backslash in a string as an escape (no <c>NO_BACKSLASH_ESCAPES</c>).</param>
+    public static string? WhereClause(string? text, bool backslashEscapes = true)
     {
         if (NormalizeFilter(text) is not { } filter)
         {
             return null;
         }
-        if (FilterError(filter) is { } error)
+        if (FilterError(filter, backslashEscapes) is { } error)
         {
             throw new InvalidOperationException(error);
         }
-        return Eunomia.Engine.Sql.Splitting.SqlSplitter.Split(filter) is [{ } single] ? single.Text : filter;
+        return Eunomia.Engine.Sql.Splitting.SqlSplitter.Split(filter, backslashEscapes: backslashEscapes) is [{ } single] ? single.Text : filter;
     }
 
     /// <summary>
@@ -120,9 +121,9 @@ public static class DataTabQuery
     /// parentheses closed on a new line: a <c>-- comment</c> or <c># comment</c> at its end would otherwise swallow
     /// whatever is appended after it (the search, ORDER BY, LIMIT, GROUP BY).
     /// </summary>
-    public static string? CombineWhere(string? filter, string? search)
+    public static string? CombineWhere(string? filter, string? search, bool backslashEscapes = true)
     {
-        var where = WhereClause(filter) is { } clause ? "(" + clause + "\n)" : null;
+        var where = WhereClause(filter, backslashEscapes) is { } clause ? "(" + clause + "\n)" : null;
         if (string.IsNullOrEmpty(search))
         {
             return where;
@@ -131,8 +132,8 @@ public static class DataTabQuery
     }
 
     /// <summary>Error for a filter with more than one statement (a <c>;</c> outside strings and comments), or <c>null</c>.</summary>
-    public static string? FilterError(string? text) =>
-        NormalizeFilter(text) is { } filter && Eunomia.Engine.Sql.Splitting.SqlSplitter.Split(filter).Count > 1
+    public static string? FilterError(string? text, bool backslashEscapes = true) =>
+        NormalizeFilter(text) is { } filter && Eunomia.Engine.Sql.Splitting.SqlSplitter.Split(filter, backslashEscapes: backslashEscapes).Count > 1
             ? "The filter must be a single WHERE condition: remove the \";\" that separates it into several statements."
             : null;
 
@@ -205,7 +206,7 @@ public static class DataTabQuery
         var sql = new StringBuilder("SELECT ");
         sql.Append(star ? "*" : string.Join(", ", expressions));
         sql.Append(" FROM ").Append(dialect.QualifiedName(table.Ref));
-        if (CombineWhere(filter, search) is { } where)
+        if (CombineWhere(filter, search, dialect.BackslashEscapes) is { } where)
         {
             sql.Append(" WHERE ").Append(where);
         }

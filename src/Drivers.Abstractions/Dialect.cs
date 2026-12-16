@@ -63,6 +63,12 @@ public interface IDialect
     /// </summary>
     string PlainStringLiteral(string value);
 
+    /// <summary>
+    /// A backslash escapes the next character in strings on the connection the dialect came from (on MySQL, <c>false</c>
+    /// with <c>NO_BACKSLASH_ESCAPES</c>): the statement splitters must read strings the way the server does.
+    /// </summary>
+    bool BackslashEscapes => true;
+
     /// <summary>Paging clause: <c>LIMIT off, n</c> on MySQL, <c>LIMIT n OFFSET off</c> on PostgreSQL.</summary>
     string Paging(long offset, int count);
 

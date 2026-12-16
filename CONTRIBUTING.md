@@ -170,4 +170,10 @@ Reviewers check, in this order:
 - Documentation, code and UI text in English.
 - At the end of each step: `docs/progress.md` with the current step, what is done, the decisions taken and what is left. Visible features: `docs/user-guide.md`. New items for later: `docs/roadmap.md`. Anything that needs people, hardware or certificates: `docs/manual-checks.md`.
 
-External contributions require a CLA until the license is chosen (ADR-16).
+## 10. License and Contributor License Agreement
+
+Eunomia's core is licensed under GPL-3.0-only (`LICENSE`), with the copyright held by the author (ADR-16, open core).
+
+- External contributions are accepted only under a Contributor License Agreement (CLA). By signing it you keep the copyright of your contribution, but grant the author a perpetual, irrevocable licence to use, modify and relicense it, including in a closed-source edition. Without a signed CLA a pull request cannot be merged; the maintainer sends the agreement when you open your first pull request.
+- Only submit work you wrote yourself, or have the right to submit. Never paste code from HeidiSQL or any other project (clean room, section 3), and do not add code under a license that is not compatible with GPL-3.0.
+- New NuGet packages must have a GPL-3.0-compatible license (MIT, BSD, Apache-2.0 or similar); GPL-2.0-only and proprietary packages cannot be used.
