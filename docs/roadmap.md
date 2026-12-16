@@ -30,7 +30,7 @@ Done on 2 Nov: export to a database or server, Data tab by default, fast and rea
 | Q.2 | Export to a server in streaming (export and run overlap, no temporary file) | Today the dump is written in full before the run starts: double the time on big databases | P1 | M | — |
 | Q.3 | Environment tags per session (production/staging/dev) with a coloured title bar and a confirmation for writes on production | The most common way to break production is the wrong window | P1 | S | — |
 | Q.4 | Pending changes in the Data tab: edits kept until Commit (Ctrl+S), with a preview of the SQL | Safer bulk edits; what TablePlus and DataGrip do | P1 | M | — |
-| Q.5 | Status bar aggregates of the selected cells (count, sum, average, min, max) | Quick checks without a query | P1 | S | — |
+| Q.5 | Status bar aggregates of the selected cells (count, sum, average, min, max) | Quick checks without a query. Done (16 Dec): focused column of the selected rows, `SelectionAggregator` (exact DECIMAL, background, 5 million cells at most); click copies | P1 | S | — |
 | Q.6 | Quick open (Ctrl+P): fuzzy search of tables, views and routines across open sessions | Faster than the tree on servers with many databases | P1 | S | — |
 | Q.7 | Run the statement under the caret (Ctrl+Enter) and query parameters (`:name` asks for a value) | Everyday editor flow of modern clients | P1 | S | — |
 | Q.8 | Schema compare between two databases or sessions, with the ALTER script | Deployments and drift checks; builds on the export to a server | P2 | L | — |

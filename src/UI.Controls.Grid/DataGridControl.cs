@@ -88,6 +88,7 @@ public sealed partial class DataGridControl : Control, IEditTarget
             StatusChanged?.Invoke(this, EventArgs.Empty);
         };
         Edits.RowCommitted += (_, _) => InvalidateVisual();
+        HookSelectionAggregates();
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
     }
 

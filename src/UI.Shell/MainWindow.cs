@@ -111,6 +111,7 @@ public sealed partial class MainWindow : Window
         _dataGrid = _dataView.Grid;
         CommandScope.SetContext(_dataGrid, CommandContexts.Grid);
         _dataGrid.Control.StatusChanged += (_, _) => context.Status.Position = _dataGrid.Control.Selection.StatusText;
+        WatchAggregates(_dataGrid.Control);
         RenderStartMarker = Marker();
         RenderEndMarker = Marker();
         var dataTab = new Panel();
@@ -176,6 +177,7 @@ public sealed partial class MainWindow : Window
 
         var status = new StatusBarView(context.Status);
         status.ServerPanelClicked += (_, _) => _ui.Execute("session.properties");
+        status.AggregatesClicked += (_, _) => _ = CopyAggregatesAsync();
 
         _toolbar = _ui.BuildToolbar(MainMenuLayout.Toolbar);
         ShellTrace.At("shell-toolbar");
@@ -419,6 +421,7 @@ public sealed partial class MainWindow : Window
     private void OnActiveTabChanged()
     {
         _ui.Refresh();
+        ShowAggregates();
     }
 
     private static ulong StableHash(string text)
