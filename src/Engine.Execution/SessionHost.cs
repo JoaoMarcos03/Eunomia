@@ -356,7 +356,11 @@ public sealed class SessionHost : IAsyncDisposable
             _services.Provider.TranslateException,
             Classify,
             (l, category, sql) => Log(l.Role == ConnectionRole.Primary ? category : SessionLogCategory.InternalSql, sql),
-            _services.Clock);
+            _services.Clock)
+        {
+            // Job connections have no keep-alive and wait between exports: checked before each use.
+            ValidateBeforeReuse = role == ConnectionRole.Job ? PingTimeout : null,
+        };
         lane.ConnectionLost += OnConnectionLost;
         lane.Reopened += OnReopened;
         if (role == ConnectionRole.Primary)

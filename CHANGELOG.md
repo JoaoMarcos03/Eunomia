@@ -33,6 +33,7 @@ Visible changes to Eunomia, in the [Keep a Changelog](https://keepachangelog.com
 
 ### Fixed
 
+- Export and import after the session sat idle: the job connection, kept open between runs and without keep-alive, could have been closed by the server (`wait_timeout`, a firewall or VPN that drops idle connections), so the run failed with "connection lost" and only worked when started again. A reused job connection is now pinged first and, if it does not answer, replaced before the work starts.
 - Export database as SQL: a BLOB larger than half of the target's `max_allowed_packet` made a statement the server refused, and the import stopped there, leaving every later table, view and routine out. Binary values of 1 MiB or more are now written as `FROM_BASE64('…')` (4/3 of the value instead of twice its size in hex).
 - Export database as SQL from MariaDB (or MySQL 5.7) to MySQL 8: the import stopped at the first trigger, because its `SQL_MODE` kept `NO_AUTO_CREATE_USER`, which MySQL 8 removed. That mode, and the other removed ones that never change a trigger, are left out.
 - Export database as SQL into another database: a MariaDB trigger created as `` `db`.trg … ON `db`.t `` went back to the source database (or failed on another server). The database before the trigger's and the table's name is now left out.

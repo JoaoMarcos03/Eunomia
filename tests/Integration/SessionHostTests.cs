@@ -247,6 +247,34 @@ public sealed class SessionHostTests
     }
 
     /// <summary>
+    /// A job connection closed by the server while it waited (<c>wait_timeout</c>, a firewall, a KILL) is replaced before
+    /// the next job runs. Before, the export failed with "connection lost" and only worked when started a second time.
+    /// </summary>
+    [Fact]
+    public async Task JobOnAConnectionClosedWhileIdleOpensAnother()
+    {
+        TestServer.RequireServer();
+        var (host, log) = Create(s => s with { MaxJobConnections = 1 });
+        await host.ConnectAsync(Ct);
+        var first = await host.RunJobAsync((h, _) => Task.FromResult(h.ServerConnectionId), Ct);
+
+        await using (var other = await TestServer.OpenAsync())
+        {
+            await other.ExecuteNonQueryAsync($"KILL {first}", Ct);
+        }
+        var second = await host.RunJobAsync(async (h, ct) =>
+        {
+            await h.ExecuteScalarAsync("SELECT 1", ct);
+            return h.ServerConnectionId;
+        }, Ct);
+
+        Assert.NotEqual(first, second);
+        Assert.Equal(SessionState.Ready, host.State);
+        Assert.DoesNotContain(log.Lines, l => l.Category == SessionLogCategory.Error);
+        await host.DisposeAsync();
+    }
+
+    /// <summary>
     /// Two concurrent jobs always run on different connections. Before, the connection was picked by its state and could
     /// look free between the choice and entering the queue: the second job went to the same connection, behind the first
     /// (export workers ran one after the other, and a Cancel could never finish).
