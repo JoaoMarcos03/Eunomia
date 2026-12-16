@@ -11,6 +11,7 @@ Visible changes to Eunomia, in the [Keep a Changelog](https://keepachangelog.com
 - Export database as SQL: rows of the **Server: <session>** outputs in the session colour, as in the tree; the target database box is searchable ("Type to search"; the arrow lists them all); an export with errors ends with a message listing the objects that failed.
 - Preferences › Grid formatting › "Lower the memory limits to fit this computer" (on by default): below 8 GB of memory, the limits for results in memory follow the computer (all results: an eighth of the memory, at least 256 MB; one result: a quarter of that, at least 64 MB); values set lower are kept. The page shows the computer's processors and memory.
 - Data tab: while a table loads, the label shows the time taken and "(Esc to cancel)"; after cancelling, it says how many rows were loaded.
+- Query parameters: a `:name` in the SQL editor asks for its value before the query runs (everything, the selection or the statement under the cursor), as Auto (numbers as is, otherwise quoted text), Text, Raw SQL or NULL; the values are remembered per tab while the app is open, and Cancel does not run. Strings, backticks, comments, `::`, `:=` and `:1` are left alone (user guide, "Query tabs").
 - Export database as SQL: with the tree's **Group objects by type** on, the objects show in the same groups (Tables, Views, Procedures, Functions, Triggers, Events); checking a group checks its visible objects (#5).
 
 ### Changed
