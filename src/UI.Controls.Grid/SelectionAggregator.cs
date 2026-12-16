@@ -119,6 +119,11 @@ public sealed class SelectionAggregator
             case StorageKind.Decimal:
                 AddNumber(Scaled(block.GetDecimalUnscaled(row, column), info.Scale));
                 break;
+            case StorageKind.Double when info.NativeType.StartsWith("FLOAT", StringComparison.OrdinalIgnoreCase):
+                // FLOAT is read as double: go back to float first, as the grid does, so 0.1 stays 0.1.
+                var single = (float)block.GetDouble(row, column);
+                AddDouble(double.Parse(single.ToString("R", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture));
+                break;
             case StorageKind.Double:
                 AddDouble(block.GetDouble(row, column));
                 break;
@@ -271,8 +276,13 @@ public sealed class SelectionAggregator
         if (_exact && Math.Abs(value) < 7.9e27)
         {
             // FLOAT/DOUBLE as the shortest decimal that round-trips (what the grid shows), not the binary expansion.
-            AddNumber(decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture));
-            return;
+            var exact = decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+            if (exact != 0 || value == 0)
+            {
+                AddNumber(exact);
+                return;
+            }
+            // Below decimal's smallest step (about 1e-28) the value would count as 0.
         }
         _exact = false;
         AddApprox(value);

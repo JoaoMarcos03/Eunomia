@@ -15,7 +15,7 @@ Proprietary clean room, GPL with reuse, open core
 - **Clean room kept.** No code is copied from HeidiSQL (GPL-2.0-only, which cannot be combined with GPL-3.0 code anyway) and the Icons8 icons are not used. Behaviour comes from the specification, as before.
 - **Contributions under a CLA.** External contributions are accepted only with a Contributor License Agreement that grants the author the right to relicense them. This keeps a closed-source Enterprise edition possible next to the GPL core.
 - **`-only`, not `-or-later`.** With the copyright held by the author (through the CLA), relicensing stays possible without the "or any later version" clause; `-only` avoids accepting in advance the terms of a future GPL version nobody has read yet.
-- **Dependencies.** Every NuGet package that ships with the application has a license compatible with GPL-3.0 (MIT, BSD, Apache-2.0 or similar permissive terms, checked on 16 Dec 2026). New packages must be too (`CONTRIBUTING.md`, section 3).
+- **Dependencies.** Every NuGet package that ships with the application has a license compatible with GPL-3.0 (MIT, BSD, Apache-2.0 or similar permissive terms, checked on 16 Dec 2026). New packages must be too (`CONTRIBUTING.md`, section 10).
 
 ## Reason
 

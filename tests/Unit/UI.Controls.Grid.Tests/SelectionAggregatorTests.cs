@@ -94,6 +94,31 @@ public sealed class SelectionAggregatorTests
     }
 
     [Fact]
+    public async Task FloatAddsAsTheGridShowsIt()
+    {
+        // FLOAT 0.1 is read as the double 0.10000000149011612; the grid shows 0.1.
+        var source = Source(Col("FLOAT", TypeCategory.Real, StorageKind.Double), 8, F((float)0.1), F((float)0.2));
+
+        var a = await All(source);
+
+        Assert.True(a.IsExact);
+        Assert.Equal(0.3m, a.Sum);
+        Assert.Equal(0.1m, a.Min);
+        Assert.Equal(0.2m, a.Max);
+    }
+
+    [Fact]
+    public async Task DoubleBelowDecimalPrecisionIsNotCountedAsZero()
+    {
+        var source = Source(Col("DOUBLE", TypeCategory.Real, StorageKind.Double), 8, F(1e-30), F(2e-30));
+
+        var a = await All(source);
+
+        Assert.False(a.IsExact);
+        Assert.Equal(2, a.NumericCount);
+    }
+
+    [Fact]
     public async Task WideDecimalAsTextIsNumeric()
     {
         var source = Source(Col("DECIMAL(30,4)", TypeCategory.Real, StorageKind.String, scale: 4), 8,
