@@ -120,7 +120,7 @@ public sealed partial class MainWindow
         {
             return;
         }
-        if (DataTabQuery.FilterError(text) is { } error)
+        if (DataTabQuery.FilterError(text, session.Host.ServerServices?.Dialect.BackslashEscapes ?? true) is { } error)
         {
             ShowEditError(error);
             return;

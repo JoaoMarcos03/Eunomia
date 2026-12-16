@@ -37,7 +37,8 @@ public sealed class MessageDialog : Window
 {
     private MessageDialogResult _result = MessageDialogResult.None;
 
-    public MessageDialog(string title, string message, MessageDialogButtons buttons, string? verification = null)
+    /// <param name="captions">Button texts instead of the standard ones (Yes, No…), by result.</param>
+    public MessageDialog(string title, string message, MessageDialogButtons buttons, string? verification = null, IReadOnlyDictionary<MessageDialogResult, string>? captions = null)
     {
         Icon = BrandAssets.WindowIcon;
         Title = title;
@@ -64,7 +65,7 @@ public sealed class MessageDialog : Window
             {
                 continue;
             }
-            var button = new Button { Content = caption, MinWidth = 75, HorizontalContentAlignment = HorizontalAlignment.Center, Name = "btn" + caption };
+            var button = new Button { Content = captions?.GetValueOrDefault(result) ?? caption, MinWidth = 75, HorizontalContentAlignment = HorizontalAlignment.Center, Name = "btn" + caption };
             button.IsDefault = result is MessageDialogResult.Ok or MessageDialogResult.Yes;
             button.IsCancel = result is MessageDialogResult.Cancel || (result == MessageDialogResult.No && !buttons.HasFlag(MessageDialogButtons.Cancel));
             button.Click += (_, _) =>
@@ -94,7 +95,14 @@ public sealed class MessageDialog : Window
         return dialog.ShowDialog<MessageDialogResult>(owner);
     }
 
-    /// <summary>Like <see cref="ShowAsync"/>, with a check box; also returns its state.</summary>
+    /// <summary>Like <see cref="ShowAsync(Window, string, string, MessageDialogButtons)"/>, with other button texts.</summary>
+    public static Task<MessageDialogResult> ShowAsync(Window owner, string title, string message, MessageDialogButtons buttons, IReadOnlyDictionary<MessageDialogResult, string> captions)
+    {
+        var dialog = new MessageDialog(title, message, buttons, captions: captions);
+        return dialog.ShowDialog<MessageDialogResult>(owner);
+    }
+
+    /// <summary>Like <see cref="ShowAsync(Window, string, string, MessageDialogButtons)"/>, with a check box; also returns its state.</summary>
     public static async Task<(MessageDialogResult Result, bool Verified)> ShowWithVerificationAsync(Window owner, string title, string message, MessageDialogButtons buttons, string verification)
     {
         var dialog = new MessageDialog(title, message, buttons, verification);

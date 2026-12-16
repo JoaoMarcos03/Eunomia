@@ -69,7 +69,27 @@ public sealed record TransferJournalEntry
 
     /// <summary>Export: objects already fully written and the <c>.partial</c> bytes up to the end of the last one.</summary>
     public IReadOnlyList<string> CompletedObjects { get; init; } = [];
+
+    /// <summary>
+    /// SQL import ("Send batch in one go"): the multi-statement packet that was running when the connection was lost. The
+    /// resume point is before it, but some of its statements may have run: resuming asks whether to run it again or skip it.
+    /// <c>null</c> if the job did not stop that way.
+    /// </summary>
+    public InterruptedPacket? InterruptedPacket { get; init; }
 }
+
+/// <summary>
+/// A packet of a SQL import whose connection was lost while it ran (see <see cref="TransferJournalEntry.InterruptedPacket"/>):
+/// how many statements it had and the resume point after it, to skip it.
+/// </summary>
+/// <param name="Statements">Statements in the packet (up to this many may run again).</param>
+/// <param name="Offset">Input bytes up to the end of the packet.</param>
+/// <param name="CharOffset">Characters up to the end of the packet.</param>
+/// <param name="Line">Line after the packet.</param>
+/// <param name="Delimiter">Delimiter in effect after the packet.</param>
+/// <param name="LastStatement">The packet's last statement (shortened).</param>
+/// <param name="SessionState">The session state after the packet's <c>USE</c> and <c>SET</c>s.</param>
+public sealed record InterruptedPacket(int Statements, long Offset, long CharOffset, long Line, string Delimiter, string? LastStatement, IReadOnlyList<string>? SessionState);
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(TransferJournalEntry))]

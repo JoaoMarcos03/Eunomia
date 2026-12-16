@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Eunomia.App.Query;
 using Eunomia.App.Sessions;
@@ -29,6 +30,12 @@ public sealed partial class MainWindow
     internal Task RunningFiles { get; private set; } = Task.CompletedTask;
 
     internal SqlFileRunWindow? RunWindow => _runWindow;
+
+    /// <summary>
+    /// Replaces the question on resuming after a packet whose connection was lost (tests): Yes runs it again, No skips it,
+    /// Cancel does not resume.
+    /// </summary>
+    internal Func<TransferJournalEntry, MessageDialogResult>? InterruptedPacketOverride { get; set; }
 
     /// <summary>Replaces the target dialog of Run SQL file (tests); <c>null</c> cancels.</summary>
     internal Func<RunSqlFileDialog, RunSqlFileTarget?>? RunTargetOverride { get; set; }
@@ -122,7 +129,8 @@ public sealed partial class MainWindow
             ShowEditError(ReadOnlyMessage(open));
             return;
         }
-        var selected = await Task.Run(() => SelectedDatabases(paths, encoding));
+        var backslashEscapes = open.Host.ServerServices?.Dialect.BackslashEscapes ?? true;
+        var selected = await Task.Run(() => SelectedDatabases(paths, encoding, backslashEscapes));
         IReadOnlyList<string> databases;
         try
         {
@@ -175,6 +183,21 @@ public sealed partial class MainWindow
             string? database;
             if (resume is not null)
             {
+                if (resume.InterruptedPacket is not null)
+                {
+                    switch (await AskInterruptedPacketAsync(window, resume))
+                    {
+                        case MessageDialogResult.Yes:
+                            break;
+                        case MessageDialogResult.No:
+                            resume = SqlFileJob.SkipInterruptedPacket(resume);
+                            journal?.Save(resume);
+                            break;
+                        default:
+                            window.Finish("Not resumed: the import stays in the journal.", canResume: false);
+                            return;
+                    }
+                }
                 path = resume.Path;
                 database = resume.Database;
                 job = journal is null ? new SqlFileJob(open.Host, SqlFileJob.RequestOf(resume)) : new SqlFileJob(open.Host, resume, journal);
@@ -219,20 +242,42 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Databases the files select with USE at their start (a file that cannot be read adds nothing: running it reports the error).</summary>
-    private static List<string> SelectedDatabases(IReadOnlyList<string> paths, string encoding)
+    private static List<string> SelectedDatabases(IReadOnlyList<string> paths, string encoding, bool backslashEscapes)
     {
         var result = new List<string>();
         foreach (var path in paths)
         {
             try
             {
-                result.AddRange(SqlFileJob.DatabasesSelectedBy(path, encoding).Where(d => !result.Contains(d, StringComparer.Ordinal)));
+                result.AddRange(SqlFileJob.DatabasesSelectedBy(path, encoding, backslashEscapes: backslashEscapes).Where(d => !result.Contains(d, StringComparer.Ordinal)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
             {
             }
         }
         return result;
+    }
+
+    /// <summary>
+    /// The job stopped in the middle of a "Send batch in one go" packet with the connection lost: which of its statements ran
+    /// is unknown. Yes runs the packet again, No skips it, Cancel does not resume.
+    /// </summary>
+    private async Task<MessageDialogResult> AskInterruptedPacketAsync(Window owner, TransferJournalEntry entry)
+    {
+        if (InterruptedPacketOverride is { } fake)
+        {
+            return fake(entry);
+        }
+        var packet = entry.InterruptedPacket!;
+        var message = string.Create(CultureInfo.CurrentCulture,
+            $"The import of {entry.Path} stopped in the middle of a packet of {packet.Statements:N0} queries (\"Send batch in one go\") when the connection was lost. Some of them may have run already, and there is no way to know which.")
+            + string.Create(CultureInfo.CurrentCulture, $"\n\nRunning the packet again may run up to {packet.Statements:N0} queries a second time (duplicate rows, errors on existing objects). Skipping it continues after the packet: any of its queries that did not run are lost.")
+            + (packet.LastStatement is { } last ? "\n\nLast query of the packet:\n" + last : string.Empty);
+        return await MessageDialog.ShowAsync(owner, "Resume import", message, MessageDialogButtons.YesNoCancel, new Dictionary<MessageDialogResult, string>
+        {
+            [MessageDialogResult.Yes] = "Run the packet again",
+            [MessageDialogResult.No] = "Skip the packet",
+        });
     }
 
     private static long SizeOf(string path)

@@ -66,7 +66,7 @@ public sealed class TableBrowser : IFullValueSource, IDisposable
     public bool IsSearching => _searchWhere is not null;
 
     /// <summary>The <c>WHERE</c> of every query of this browser (pages, full rows, count, top values).</summary>
-    private string? EffectiveWhere => DataTabQuery.CombineWhere(Options.Filter, _searchWhere);
+    private string? EffectiveWhere => DataTabQuery.CombineWhere(Options.Filter, _searchWhere, _services.Dialect.BackslashEscapes);
 
     /// <summary>Last SELECT run (columns, key and cut columns).</summary>
     public DataSelect Select => _select;
