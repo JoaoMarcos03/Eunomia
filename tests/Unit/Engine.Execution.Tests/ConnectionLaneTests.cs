@@ -80,6 +80,26 @@ public sealed class ConnectionLaneTests
     }
 
     [Fact]
+    public async Task ReusedConnectionThatNoLongerAnswersIsReplacedBeforeTheWork()
+    {
+        var opened = new List<FakeHandle>();
+        await using var lane = NewLane(opened, (_, _, _) => Task.CompletedTask, validateBeforeReuse: TimeSpan.FromSeconds(5));
+        var lost = false;
+        lane.ConnectionLost += (_, _, _) => lost = true;
+        var first = await lane.OpenNowAsync(TestContext.Current.CancellationToken).WaitAsync(Wait, TestContext.Current.CancellationToken);
+        // Closed by the server while it waited (wait_timeout): the client only finds out on the next command.
+        opened[0].PingFails = true;
+
+        var handle = await lane.RunAsync((h, _) => Task.FromResult(h), WorkPriority.Visible, SessionLogCategory.InternalSql, false, TestContext.Current.CancellationToken)
+            .WaitAsync(Wait, TestContext.Current.CancellationToken);
+
+        Assert.Same(opened[0], first);
+        Assert.Same(opened[1], handle);
+        Assert.True(opened[0].Disposed);
+        Assert.False(lost);
+    }
+
+    [Fact]
     public async Task WorkQueuedAfterClosingIsCancelled()
     {
         var lane = NewLane([], (_, _, _) => Task.CompletedTask);
@@ -93,7 +113,8 @@ public sealed class ConnectionLaneTests
     private static ConnectionLane NewLane(
         List<FakeHandle> opened,
         Func<ConnectionLane, IDbConnectionHandle, CancellationToken, Task> afterOpen,
-        int hangingPings = 0) =>
+        int hangingPings = 0,
+        TimeSpan? validateBeforeReuse = null) =>
         new(
             ConnectionRole.Primary,
             "test",
@@ -110,11 +131,16 @@ public sealed class ConnectionLaneTests
             _ => null,
             _ => new ClassifiedError(DbErrorCategory.ConnectionLost, true, false, null),
             null,
-            TimeProvider.System);
+            TimeProvider.System)
+        {
+            ValidateBeforeReuse = validateBeforeReuse,
+        };
 
     private sealed class FakeHandle(bool pingHangs) : IDbConnectionHandle
     {
         public bool Disposed { get; private set; }
+
+        public bool PingFails { get; set; }
 
         public bool IsOpen => !Disposed;
 
@@ -137,7 +163,10 @@ public sealed class ConnectionLaneTests
         }
 
         // A dropped network without a TCP reset: the ping ignores cancellation and never returns.
-        public Task PingAsync(CancellationToken cancellationToken) => pingHangs ? new TaskCompletionSource().Task : Task.CompletedTask;
+        public Task PingAsync(CancellationToken cancellationToken) =>
+            pingHangs ? new TaskCompletionSource().Task
+            : PingFails ? Task.FromException(new InvalidOperationException("gone away"))
+            : Task.CompletedTask;
 
         public Task CancelCurrentAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 

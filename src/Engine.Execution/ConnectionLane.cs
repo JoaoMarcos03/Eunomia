@@ -70,6 +70,13 @@ internal sealed class ConnectionLane : IAsyncDisposable
 
     public DateTimeOffset LastActivity => new(Interlocked.Read(ref _lastActivityTicks), TimeSpan.Zero);
 
+    /// <summary>
+    /// Ping deadline to check a connection that is reused (job connections): one that the server closed while it waited
+    /// (<c>wait_timeout</c>, a firewall that drops idle connections) is replaced before the work, which would otherwise
+    /// fail with "connection lost". <c>null</c>: not checked.
+    /// </summary>
+    public TimeSpan? ValidateBeforeReuse { get; init; }
+
     /// <summary>The connection dropped (before any reopening).</summary>
     public event Action<ConnectionLane, DbError, Exception>? ConnectionLost;
 
@@ -236,7 +243,15 @@ internal sealed class ConnectionLane : IAsyncDisposable
         {
             try
             {
-                var handle = await EnsureOpenAsync(item.Token).ConfigureAwait(false);
+                var replaced = false;
+                if (attempt == 0 && ValidateBeforeReuse is { } deadline && _handle is { IsOpen: true } reused
+                    && !await IsAliveAsync(reused, deadline, item.Token).ConfigureAwait(false))
+                {
+                    // The work has not run on it: no "connection lost", only another connection.
+                    await DropHandleAsync().ConfigureAwait(false);
+                    replaced = true;
+                }
+                var handle = await EnsureOpenAsync(item.Token, replaced).ConfigureAwait(false);
                 _currentCategory = item.LogAs;
                 await item.RunAsync(handle).ConfigureAwait(false);
                 if (handle.Database is { } db)
@@ -278,13 +293,32 @@ internal sealed class ConnectionLane : IAsyncDisposable
 
     private SessionLogCategory _currentCategory = SessionLogCategory.InternalSql;
 
-    private async Task<IDbConnectionHandle> EnsureOpenAsync(CancellationToken cancellationToken)
+    private async Task<bool> IsAliveAsync(IDbConnectionHandle handle, TimeSpan deadline, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await PingWithTimeoutAsync(handle, deadline, Clock, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Any failure of the ping means the connection is not usable.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return false;
+        }
+    }
+
+    private async Task<IDbConnectionHandle> EnsureOpenAsync(CancellationToken cancellationToken, bool replacing = false)
     {
         if (_handle is { IsOpen: true } open)
         {
             return open;
         }
-        var reopening = _handle is not null || Database is not null;
+        var reopening = replacing || _handle is not null || Database is not null;
         await DropHandleAsync().ConfigureAwait(false);
         var handle = await _open(cancellationToken).ConfigureAwait(false);
         handle.CommandIssued += sql =>
