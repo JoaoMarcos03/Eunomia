@@ -218,6 +218,7 @@ public sealed partial class MainWindow : Window
         InitBlob();
         InitCopyTable();
         InitCommandPalette();
+        InitQuickOpen();
         InitLocalFilter();
         InitExport();
         InitSqlExport();
