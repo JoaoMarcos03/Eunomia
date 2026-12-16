@@ -34,6 +34,7 @@ public sealed class StatusBarView : Border
     private readonly TextBlock[] _texts = new TextBlock[7];
     private readonly Border[] _panels = new Border[7];
     private string? _panel2Token;
+    private readonly TextBlock _aggregates = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Margin = new Thickness(8, 0, 4, 0), Name = "statusAggregates" };
     private readonly Image _busyIcon = new() { Width = 16, Height = 16 };
     private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 1, IsVisible = false, MinHeight = 0, Height = 15, VerticalAlignment = VerticalAlignment.Center };
 
@@ -49,7 +50,17 @@ public sealed class StatusBarView : Border
             Themed.Bind(text, TextBlock.ForegroundProperty, "text.primary");
             _texts[i] = text;
             var cell = new DockPanel { LastChildFill = true };
-            if (i == 6)
+            if (i == 0)
+            {
+                // Selection aggregates on the right of the info panel (they get the room, the info text is trimmed).
+                Themed.Bind(_aggregates, TextBlock.ForegroundProperty, "text.primary");
+                DockPanel.SetDock(_aggregates, Dock.Right);
+                _aggregates.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
+                ToolTip.SetTip(_aggregates, "Click to copy");
+                _aggregates.PointerPressed += (_, _) => AggregatesClicked?.Invoke(this, EventArgs.Empty);
+                cell.Children.Add(_aggregates);
+            }
+            else if (i == 6)
             {
                 DockPanel.SetDock(_busyIcon, Dock.Left);
                 _busyIcon.Margin = new Thickness(3, 0, 0, 0);
@@ -89,7 +100,12 @@ public sealed class StatusBarView : Border
     /// <summary>Click on panel 3: Connection properties.</summary>
     public event EventHandler? ServerPanelClicked;
 
+    /// <summary>Click on the selection aggregates: copy them.</summary>
+    public event EventHandler? AggregatesClicked;
+
     public string PanelText(int index) => _texts[index].Text ?? string.Empty;
+
+    public string AggregatesText => _aggregates.Text ?? string.Empty;
 
     protected override Size ArrangeOverride(Size finalSize)
     {
@@ -108,6 +124,8 @@ public sealed class StatusBarView : Border
     private void Update()
     {
         _texts[0].Text = _model.Info;
+        _aggregates.Text = _model.Aggregates;
+        _aggregates.IsVisible = _model.Aggregates.Length > 0;
         _texts[1].Text = _model.Position;
         // Open transaction: panel 2 shows it with the background of the SQL log's warning lines.
         _texts[2].Text = _model.Transaction.Length > 0 ? _model.Transaction : _model.Connected;

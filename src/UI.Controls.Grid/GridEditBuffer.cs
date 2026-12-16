@@ -62,6 +62,24 @@ public sealed class GridEditBuffer
         return false;
     }
 
+    /// <summary>Edited values (saved and pending, the pending one wins; an SQL function as its text) of one column, by row: a snapshot for the selection aggregates.</summary>
+    public Dictionary<long, string?> ValuesOf(int column)
+    {
+        var values = new Dictionary<long, string?>();
+        foreach (var (row, cells) in _committed)
+        {
+            if (cells.TryGetValue(column, out var value))
+            {
+                values[row] = value.Text;
+            }
+        }
+        if (PendingRow >= 0 && _pending.TryGetValue(column, out var pending))
+        {
+            values[PendingRow] = pending.Text;
+        }
+        return values;
+    }
+
     /// <summary>Unsaved values of the pending row, per column.</summary>
     public IReadOnlyDictionary<int, CellValue> PendingValues => _pending;
 

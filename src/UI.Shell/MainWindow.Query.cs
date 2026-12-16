@@ -162,6 +162,7 @@ public sealed partial class MainWindow
             {
                 _context.Status.Position = grid.Selection.StatusText;
             }
+            ShowAggregates();
             SyncLocalFilterBox();
         };
         var state = new QueryTabState();
@@ -629,6 +630,7 @@ public sealed partial class MainWindow
             ApplyGridOptions(g.Control);
             g.Control.IsReadOnly = true;
             WatchForPreview(g.Control);
+            WatchAggregates(g.Control);
             g.Control.StatusChanged += (_, _) =>
             {
                 if (ReferenceEquals(view.ActiveGrid, g.Control))
