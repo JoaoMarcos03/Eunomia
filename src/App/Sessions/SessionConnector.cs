@@ -35,8 +35,8 @@ public sealed class OpenSession(SessionDefinition definition, SessionHost host)
 
     public string Name => Definition.Path;
 
-    /// <summary>Session colour (FAM-S02) as 0xRRGGBB, or <c>null</c>.</summary>
-    public uint? Color => Definition.Color;
+    /// <summary>Session colour (FAM-S02), or its environment's (Q.3), as 0xRRGGBB; <c>null</c> = none.</summary>
+    public uint? Color => Definition.DisplayColor;
 
     /// <summary>
     /// SQL language of the session's engine (names inserted in the editor, keywords and functions, highlighting); before

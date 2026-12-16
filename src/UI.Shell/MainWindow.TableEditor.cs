@@ -221,7 +221,7 @@ public sealed partial class MainWindow
             view.MarkSaved();
             return true;
         }
-        if (!await ConfirmImplicitCommitAsync(session))
+        if (!await ConfirmImplicitCommitAsync(session) || !await ConfirmWritesAsync(session, $"Save table \"{design.Name}\"?"))
         {
             return false;
         }

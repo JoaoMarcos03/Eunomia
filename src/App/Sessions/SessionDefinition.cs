@@ -223,6 +223,26 @@ public sealed class SessionDefinition
     /// </summary>
     public bool ConfirmChanges { get; set; }
 
+    /// <summary>Environment tag (roadmap Q.3): colour on tabs and tree; Production asks before writes.</summary>
+    public SessionEnvironment Environment { get; set; }
+
+    /// <summary>
+    /// On a <see cref="SessionEnvironment.Production"/> session, ask before anything that writes even without
+    /// <see cref="ConfirmChanges"/> (Q.3). On by default; a session can turn it off.
+    /// </summary>
+    public bool ConfirmOnProduction { get; set; } = true;
+
+    /// <summary>
+    /// Whether operations that change data or structure must be confirmed: "Ask before running statements that change
+    /// data", or a Production session that did not turn its confirmation off. A read-only session refuses them instead.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool AsksBeforeWrites => !ReadOnly && (ConfirmChanges || (Environment == SessionEnvironment.Production && ConfirmOnProduction));
+
+    /// <summary>Colour shown for the session: its own (FAM-S02), else the environment's default; <c>null</c> = none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public uint? DisplayColor => Color ?? SessionEnvironments.DefaultColor(Environment);
+
     /// <summary>Separate metadata connection (12.2); turning it off goes back to HeidiSQL's single-connection mode.</summary>
     public bool MetadataConnection { get; set; } = true;
 
@@ -281,6 +301,7 @@ public sealed class SessionDefinition
             && FullTableStatus == other.FullTableStatus && CleartextAuth == other.CleartextAuth && ForceUnicode == other.ForceUnicode
             && Color == other.Color && HideDatabasePattern == other.HideDatabasePattern && LogFilePath == other.LogFilePath
             && LogDdl == other.LogDdl && LogDml == other.LogDml && ReadOnly == other.ReadOnly && ConfirmChanges == other.ConfirmChanges
+            && Environment == other.Environment && ConfirmOnProduction == other.ConfirmOnProduction
             && MetadataConnection == other.MetadataConnection && JobConnections == other.JobConnections
             && Ssh.Active == other.Ssh.Active && Ssh.Executable == other.Ssh.Executable && Ssh.Host == other.Ssh.Host
             && Ssh.Port == other.Ssh.Port && Ssh.User == other.Ssh.User && Ssh.PrivateKeyFile == other.Ssh.PrivateKeyFile
@@ -318,6 +339,8 @@ public sealed class SessionDefinition
         LogDml = copy.LogDml;
         ReadOnly = copy.ReadOnly;
         ConfirmChanges = copy.ConfirmChanges;
+        Environment = copy.Environment;
+        ConfirmOnProduction = copy.ConfirmOnProduction;
         MetadataConnection = copy.MetadataConnection;
         JobConnections = copy.JobConnections;
         Ssh = copy.Ssh;
