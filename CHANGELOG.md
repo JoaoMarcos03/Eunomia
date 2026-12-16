@@ -20,6 +20,7 @@ Visible changes to Eunomia, in the [Keep a Changelog](https://keepachangelog.com
 
 ### Changed
 
+- Data tab: when Find text (**Ctrl+F**, **F3**) finds nothing in the rows loaded and the table has more, it offers to search the whole table on the server; **Yes** puts the text in the filter panel (plain text without case, or the regular expression), so rows beyond the first page are found without **Show all**.
 - Data tab pages, and the full load used by Export grid rows and Copy as, no longer stop at the 30 s query timeout; the timeout of other queries counts from when the statement starts, not from when it was queued behind another one.
 - Queries run from the SQL editor no longer stop at the session's query timeout (30 s by default): they run until they end or **Esc** (Cancel running operation) stops them, which also stops the statement on the server (`KILL QUERY`). While a query runs, the status bar shows the time taken and "(Esc to cancel)". The session's Query timeout still applies to grid edits and to COMMIT/ROLLBACK.
 - Data tab: tables with large rows (BLOBs) are read in smaller pages (at least 10 rows), so the first rows of a very large table show without the server reading gigabytes first; the SQL log says so once per table.

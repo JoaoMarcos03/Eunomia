@@ -304,6 +304,40 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>Replaces the "search the whole table" question (tests): receives the question, returns Yes.</summary>
+    internal Func<string, bool>? SearchWholeTableOverride { get; set; }
+
+    /// <summary>
+    /// Not found in the grid. In the Data grid with more rows on the server than loaded, offers to search the whole table:
+    /// Yes puts the text in the filter panel, whose search runs on the server (plain text without case, or the regex).
+    /// </summary>
+    private async Task NotFoundInGridAsync(DataGridControl grid, SearchOptions options)
+    {
+        NotFound(options);
+        if (!ReferenceEquals(grid, DataGrid) || _browser is not { CanLoadMore: true } browser)
+        {
+            return;
+        }
+        var question = string.Create(CultureInfo.CurrentCulture,
+            $"\"{options.Find}\" was not found in the {browser.Loaded:N0} rows loaded.\n\nSearch the whole table on the server? The grid shows the matching rows, with the text in the filter panel.");
+        var yes = SearchWholeTableOverride is { } fake
+            ? fake(question)
+            : await MessageDialog.ShowAsync(this, "Find text", question, MessageDialogButtons.YesNo) == MessageDialogResult.Yes;
+        if (!yes)
+        {
+            return;
+        }
+        if (!_filterPanel.IsVisible)
+        {
+            SetFilterPanel(true);
+        }
+        // A ; separates terms in the panel: \; keeps it in the text.
+        _filterBox.Text = options.Find.Replace(";", "\\;", StringComparison.Ordinal);
+        // Changing the mode applies the box's text at once; otherwise Enter does.
+        _filterRegexButton.IsChecked = options.RegularExpression;
+        ApplyLocalFilterNow();
+    }
+
     private async Task SearchGridAsync(DataGridControl grid, SearchOptions options, bool again)
     {
         if (grid.Source is not { } source)
@@ -331,7 +365,7 @@ public sealed partial class MainWindow
             }
             if (row < 0 || row >= source.RowCount.Count)
             {
-                NotFound(options);
+                await NotFoundInGridAsync(grid, options);
                 return;
             }
         }
@@ -348,7 +382,7 @@ public sealed partial class MainWindow
             }
             else
             {
-                NotFound(options);
+                await NotFoundInGridAsync(grid, options);
             }
         }
         catch (OperationCanceledException)
