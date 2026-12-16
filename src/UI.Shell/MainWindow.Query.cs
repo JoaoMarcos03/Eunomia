@@ -462,7 +462,7 @@ public sealed partial class MainWindow
         var selected = scope == RunScope.Selection && editor.SelectionLength > 0;
         var text = selected ? editor.SelectedText : editor.Text;
         var lineOffset = selected ? editor.Document.GetLineByOffset(editor.SelectionStart).LineNumber - 1 : 0;
-        var statements = SqlSplitter.Split(text, _context.Settings.Query.Delimiter);
+        var statements = SqlSplitter.Split(text, _context.Settings.Query.Delimiter, session.Host.ServerServices?.Dialect.BackslashEscapes ?? true);
         if (scope is RunScope.Current or RunScope.Explain)
         {
             statements = SqlSplitter.StatementAt(statements, editor.CaretOffset) is { } current ? [current] : [];

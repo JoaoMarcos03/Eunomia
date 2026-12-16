@@ -143,7 +143,8 @@ public sealed class SessionConnector(
             _prompted.Set(passwordKey, credentials.Password);
         }
         var settings = ToSettings(definition);
-        var host = new SessionHost(settings, new SessionServices
+        SessionHost? host = null;
+        host = new SessionHost(settings, new SessionServices
         {
             Provider = provider,
             Ssh = ssh,
@@ -151,7 +152,7 @@ public sealed class SessionConnector(
             Log = log is not null && definition.LogFilePath is { Length: > 0 } file && (definition.LogDdl || definition.LogDml)
                 ? new QueryFileLog(log, file, definition.LogDdl, definition.LogDml)
                 : log,
-            SplitScript = script => SqlSplitter.Split(script).Select(s => s.Text).ToList(),
+            SplitScript = script => SqlSplitter.Split(script, backslashEscapes: host?.ServerServices?.Dialect.BackslashEscapes ?? true).Select(s => s.Text).ToList(),
             Clock = _clock,
         });
         try

@@ -107,7 +107,7 @@ public sealed partial class MainWindow
         }
         // The text belongs to another session: only one explainable statement goes into the EXPLAIN (a "SELECT 1; DROP …" in
         // INFO must not run with the privileges of whoever is watching the processes).
-        var statements = Eunomia.Engine.Sql.Splitting.SqlSplitter.Split(info);
+        var statements = Eunomia.Engine.Sql.Splitting.SqlSplitter.Split(info, backslashEscapes: services.Dialect.BackslashEscapes);
         var first = statements.Count == 1 ? statements[0].Text.TrimStart('(', ' ', '\t', '\r', '\n') : string.Empty;
         var word = new string([.. first.TakeWhile(char.IsLetter)]).ToUpperInvariant();
         if (word is not ("SELECT" or "INSERT" or "UPDATE" or "DELETE" or "REPLACE" or "TABLE" or "WITH"))

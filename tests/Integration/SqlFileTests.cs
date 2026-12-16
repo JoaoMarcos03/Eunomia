@@ -520,11 +520,60 @@ public sealed class SqlFileTests : IAsyncLifetime
         Assert.Equal("6", await ScalarAsync($"SELECT COUNT(*) FROM `{_database}`.k"));
         var entry = Assert.Single(journal.List());
         Assert.Equal(6, entry.Count);
+        // The journal says the job stopped in the middle of a 3-statement packet with the connection lost.
+        var packet = Assert.IsType<InterruptedPacket>(entry.InterruptedPacket);
+        Assert.Equal(3, packet.Statements);
+        Assert.Equal(9, packet.Line);
+        Assert.Equal("INSERT INTO k VALUES (008)", packet.LastStatement);
         var resumed = await new SqlFileJob(_host, entry, journal) { MaxPacketBytes = StatementsPerPacket(3) }.RunAsync(null, Ct);
         Assert.True(resumed.Completed, string.Join("; ", resumed.ErrorList.Select(e => e.Message)));
         Assert.Equal(0, resumed.Errors);
         Assert.Equal(13, resumed.Statements);
         Assert.Equal("12", await ScalarAsync($"SELECT COUNT(*) FROM `{_database}`.k"));
+        Assert.Empty(journal.List());
+    }
+
+    /// <summary>
+    /// The connection is killed in a packet after its first statement ran: the journal records the packet, and "Skip the
+    /// packet" moves past it (row 4 is not inserted twice; row 5, which never ran, is lost, as the dialog warns).
+    /// </summary>
+    [Fact]
+    public async Task KilledConnectionInAPacketCanSkipThePacket()
+    {
+        TestServer.RequireServer();
+        await ExecAsync($"CREATE TABLE `{_database}`.k (id INT PRIMARY KEY)");
+        // Packets of 3: [1,2,3] [4,SLEEP,5] [6,7,8] [9,10,11] [12].
+        var path = SleepFile("killed-skip.sql", 12, sleepAfter: 4);
+        var journal = new TransferJournal(Path.Combine(_directory, "jobs-killed-skip"));
+        var request = Request(path) with { BatchInOneGo = true };
+        var run = new SqlFileJob(_host, request, journal) { MaxPacketBytes = StatementsPerPacket(3) }.RunAsync(null, Ct);
+
+        var id = await WaitForSleepAsync();
+        await ExecAsync($"KILL {id}");
+        await Assert.ThrowsAnyAsync<Exception>(() => run);
+
+        Assert.Equal("4", await ScalarAsync($"SELECT COUNT(*) FROM `{_database}`.k"));
+        var entry = Assert.Single(journal.List());
+        Assert.Equal(3, entry.Count);
+        var packet = Assert.IsType<InterruptedPacket>(entry.InterruptedPacket);
+        Assert.Equal(3, packet.Statements);
+
+        var skipped = SqlFileJob.SkipInterruptedPacket(entry);
+        Assert.Null(skipped.InterruptedPacket);
+        Assert.Equal(6, skipped.Count);
+        Assert.Equal(packet.Offset, skipped.Offset);
+        Assert.Equal(packet.CharOffset, skipped.CharOffset);
+        Assert.Equal(6, skipped.Line);
+        var plain = entry with { InterruptedPacket = null };
+        Assert.Same(plain, SqlFileJob.SkipInterruptedPacket(plain));
+
+        journal.Save(skipped);
+        var resumed = await new SqlFileJob(_host, skipped, journal) { MaxPacketBytes = StatementsPerPacket(3) }.RunAsync(null, Ct);
+        Assert.True(resumed.Completed, string.Join("; ", resumed.ErrorList.Select(e => e.Message)));
+        Assert.Equal(0, resumed.Errors);
+        Assert.Equal(13, resumed.Statements);
+        Assert.Equal("11", await ScalarAsync($"SELECT COUNT(*) FROM `{_database}`.k"));
+        Assert.Equal("0", await ScalarAsync($"SELECT COUNT(*) FROM `{_database}`.k WHERE id = 5"));
         Assert.Empty(journal.List());
     }
 
@@ -550,6 +599,8 @@ public sealed class SqlFileTests : IAsyncLifetime
 
         Assert.True(first.Cancelled);
         var entry = Assert.Single(journal.List());
+        // After a cancel the connection is alive and the marker says how many ran: no question when resuming.
+        Assert.Null(entry.InterruptedPacket);
         var done = long.Parse(await ScalarAsync($"SELECT COUNT(*) FROM `{_database}`.k") ?? "0", CultureInfo.InvariantCulture);
         // Row 4 ran before the SLEEP; row 5 too if the server finished the packet after the cancel.
         Assert.InRange(done, 4, 5);
@@ -629,6 +680,21 @@ public sealed class SqlFileTests : IAsyncLifetime
 
         Assert.True(result.Completed, string.Join("; ", result.ErrorList.Select(e => e.Message)));
         Assert.Equal("3", await ScalarAsync($"SELECT n FROM `{_database}`.seen"));
+    }
+
+    /// <summary><c>SELECT ROW_COUNT()</c> after an UPDATE in the middle of a packet sees the UPDATE's rows, not the marker's.</summary>
+    [Fact]
+    public async Task SelectRowCountAfterAnUpdateInAPacketSeesTheUpdate()
+    {
+        TestServer.RequireServer();
+        var path = Write("rowcount-update.sql",
+            "CREATE TABLE u (id INT, v INT);\nINSERT INTO u VALUES (1, 0), (2, 0), (3, 0);\nUPDATE u SET v = 1 WHERE id >= 2;\nSELECT ROW_COUNT() INTO @seen;\nCREATE TABLE seen AS SELECT @seen AS n;\n");
+
+        var result = await new SqlFileJob(_host, Request(path) with { BatchInOneGo = true }).RunAsync(null, Ct);
+
+        Assert.True(result.Completed, string.Join("; ", result.ErrorList.Select(e => e.Message)));
+        Assert.Equal(5, result.Statements);
+        Assert.Equal("2", await ScalarAsync($"SELECT n FROM `{_database}`.seen"));
     }
 
     [Fact]

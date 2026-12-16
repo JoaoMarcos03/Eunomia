@@ -19,6 +19,8 @@ public sealed class MySqlDialect(ServerIdentity server, bool noBackslashEscapes 
     /// <summary>The connection the dialect came from had <c>NO_BACKSLASH_ESCAPES</c> (only matters for <see cref="PlainStringLiteral"/>).</summary>
     public bool NoBackslashEscapes { get; } = noBackslashEscapes;
 
+    public bool BackslashEscapes => !NoBackslashEscapes;
+
     /// <summary>The connection is to Amazon RDS (KILL through the <c>mysql.rds_*</c> routines).</summary>
     public bool IsRds { get; } = isRds;
 

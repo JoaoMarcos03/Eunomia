@@ -160,7 +160,8 @@ public sealed partial class SqlFileJob
     /// Databases the file selects with <c>USE</c> in its first <paramref name="maxBytes"/> bytes: a dump with
     /// <c>CREATE DATABASE</c> and <c>USE</c> runs there, not in the session's database (the confirmation says so).
     /// </summary>
-    public static IReadOnlyList<string> DatabasesSelectedBy(string path, string encoding = SqlFile.AutoDetect, string delimiter = ";", int maxBytes = 4 * 1024 * 1024)
+    /// <param name="backslashEscapes">The session reads a backslash in a string as an escape (no <c>NO_BACKSLASH_ESCAPES</c>).</param>
+    public static IReadOnlyList<string> DatabasesSelectedBy(string path, string encoding = SqlFile.AutoDetect, string delimiter = ";", int maxBytes = 4 * 1024 * 1024, bool backslashEscapes = true)
     {
         ArgumentNullException.ThrowIfNull(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -168,7 +169,7 @@ public sealed partial class SqlFileJob
         var read = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
         var (name, bom) = TextFileEncoding.Detect(bytes.AsSpan(0, read), encoding);
         var text = TextFileEncoding.For(name).GetString(bytes, bom, read - bom);
-        var splitter = new StreamingSqlSplitter(delimiter);
+        var splitter = new StreamingSqlSplitter(delimiter, backslashEscapes);
         var emitted = new List<StreamedStatement>();
         splitter.Append(text, emitted);
         if (read == stream.Length)
@@ -254,7 +255,7 @@ public sealed partial class SqlFileJob
             encoding = Strict(TextFileEncoding.For(encodingName));
             // The file's USE and SETs run before the resume point: without them the rest would run in the database chosen
             // in the dialog and without the dump's settings (FOREIGN_KEY_CHECKS=0, time zone, sql_mode…).
-            var state = resume.SessionState ?? await ReadSessionStateAsync(stream, encoding, resume, progress, cancellationToken).ConfigureAwait(false);
+            var state = resume.SessionState ?? await ReadSessionStateAsync(stream, encoding, resume, dialect.BackslashEscapes, progress, cancellationToken).ConfigureAwait(false);
             foreach (var statement in state)
             {
                 if (SessionStatements.UseTarget(statement) is { } used)
@@ -269,7 +270,7 @@ public sealed partial class SqlFileJob
             }
             _session = new SessionStateLog(state);
             stream.Seek(resume.Offset, SeekOrigin.Begin);
-            splitter = new StreamingSqlSplitter(new SplitterPosition(resume.CharOffset, resume.Line, resume.Delimiter));
+            splitter = new StreamingSqlSplitter(new SplitterPosition(resume.CharOffset, resume.Line, resume.Delimiter, dialect.BackslashEscapes));
             byteOffset = resume.Offset;
             charOffset = resume.CharOffset;
             _statements = resume.Count;
@@ -281,7 +282,7 @@ public sealed partial class SqlFileJob
             (encodingName, var bom) = TextFileEncoding.Detect(bytes.AsSpan(0, head), _request.Encoding);
             encoding = Strict(TextFileEncoding.For(encodingName));
             stream.Seek(bom, SeekOrigin.Begin);
-            splitter = new StreamingSqlSplitter(_request.Delimiter);
+            splitter = new StreamingSqlSplitter(_request.Delimiter, dialect.BackslashEscapes);
             byteOffset = bom;
             charOffset = 0;
         }
@@ -414,13 +415,18 @@ public sealed partial class SqlFileJob
         {
             // Cancelled or connection lost in the middle of a packet: the statements the server finished stay done. After a
             // cancel the connection is alive and the marker says how many, so the journal moves past them. After a dropped
-            // connection the marker is gone with the session: the journal stays after the last whole packet, and resuming
-            // runs again the statements of this packet that finished before the drop.
-            var (done, rows) = await PacketProgressAsync(handle, first, statements.Count).ConfigureAwait(false);
+            // connection the marker is gone with the session: the journal stays after the last whole packet and records the
+            // packet (InterruptedPacket), so resuming asks whether to run it again (its statements that finished before the
+            // drop run twice) or skip it.
+            var (known, done, rows) = await PacketProgressAsync(handle, first, statements.Count).ConfigureAwait(false);
             if (done > 0)
             {
                 _affected += rows;
                 Advance([.. statements.Take(done)], recordSession: true);
+            }
+            else if (!known)
+            {
+                RecordInterruptedPacket(statements);
             }
             throw;
         }
@@ -432,7 +438,7 @@ public sealed partial class SqlFileJob
             var failed = 0;
             if (packet)
             {
-                (failed, var rows) = await PacketProgressAsync(handle, first, statements.Count).ConfigureAwait(false);
+                (_, failed, var rows) = await PacketProgressAsync(handle, first, statements.Count).ConfigureAwait(false);
                 _affected += rows;
             }
             while (failed < statements.Count - 1 && Skipped(statements[failed].Statement.Text))
@@ -499,13 +505,14 @@ public sealed partial class SqlFileJob
 
     /// <summary>
     /// How many of the packet's statements finished (at most all but the last; 0 if the marker is not this packet's or
-    /// cannot be read, the connection dropped say) and the rows they affected.
+    /// cannot be read, the connection dropped say) and the rows they affected. <c>Known</c> is <c>false</c> when the
+    /// marker could not be read: how many finished is unknown.
     /// </summary>
-    private static async Task<(int Done, long Rows)> PacketProgressAsync(IDbConnectionHandle handle, long first, int count)
+    private static async Task<(bool Known, int Done, long Rows)> PacketProgressAsync(IDbConnectionHandle handle, long first, int count)
     {
         if (!handle.IsOpen)
         {
-            return (0, 0);
+            return (false, 0, 0);
         }
         try
         {
@@ -514,16 +521,65 @@ public sealed partial class SqlFileJob
             var done = marker is null or DBNull ? 0 : Convert.ToInt64(marker, CultureInfo.InvariantCulture) - first;
             if (done <= 0)
             {
-                return (0, 0);
+                return (true, 0, 0);
             }
             var rows = await handle.ExecuteScalarAsync($"SELECT {RowsVariable}", timeout.Token).ConfigureAwait(false);
-            return ((int)Math.Min(done, count - 1), rows is null or DBNull ? 0 : Convert.ToInt64(rows, CultureInfo.InvariantCulture));
+            return (true, (int)Math.Min(done, count - 1), rows is null or DBNull ? 0 : Convert.ToInt64(rows, CultureInfo.InvariantCulture));
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             // The real error is the statement's (or the dropped connection's): this one must not hide it.
-            return (0, 0);
+            return (false, 0, 0);
         }
+    }
+
+    /// <summary>The connection was lost in the middle of the packet: the journal keeps it, with the resume point after it.</summary>
+    private void RecordInterruptedPacket(IReadOnlyList<(StreamedStatement Statement, long NextByte)> statements)
+    {
+        var after = new SessionStateLog(_session.Statements);
+        foreach (var (statement, _) in statements)
+        {
+            if (!Skipped(statement.Text))
+            {
+                after.Record(statement.Text);
+            }
+        }
+        var last = statements[^1];
+        _entry = _entry! with
+        {
+            InterruptedPacket = new InterruptedPacket(
+                statements.Count,
+                last.NextByte,
+                last.Statement.Next.Offset,
+                last.Statement.Next.Line,
+                last.Statement.Next.Delimiter,
+                last.Statement.Text.Length > 500 ? last.Statement.Text[..500] : last.Statement.Text,
+                [.. after.Statements]),
+        };
+    }
+
+    /// <summary>
+    /// "Skip the packet" when resuming: the resume point moves past the <see cref="TransferJournalEntry.InterruptedPacket"/>
+    /// (its statements count as run, with their <c>USE</c> and <c>SET</c>s). Without one, the entry stays as it is.
+    /// </summary>
+    public static TransferJournalEntry SkipInterruptedPacket(TransferJournalEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (entry.InterruptedPacket is not { } packet)
+        {
+            return entry;
+        }
+        return entry with
+        {
+            Offset = packet.Offset,
+            CharOffset = packet.CharOffset,
+            Line = packet.Line,
+            Delimiter = packet.Delimiter,
+            Count = entry.Count + packet.Statements,
+            LastStatement = packet.LastStatement,
+            SessionState = packet.SessionState ?? entry.SessionState,
+            InterruptedPacket = null,
+        };
     }
 
     /// <summary>
@@ -620,7 +676,7 @@ public sealed partial class SqlFileJob
     /// Journal from an older version, without the session state: the file's USE and SETs before the resume point are read
     /// from the start of the file (once; the progress shows the reading). Leaves the stream at an undefined position.
     /// </summary>
-    private async Task<IReadOnlyList<string>> ReadSessionStateAsync(LocalFileStream stream, Encoding encoding, TransferJournalEntry resume, IProgress<SqlFileProgress>? progress, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<string>> ReadSessionStateAsync(LocalFileStream stream, Encoding encoding, TransferJournalEntry resume, bool backslashEscapes, IProgress<SqlFileProgress>? progress, CancellationToken cancellationToken)
     {
         var log = new SessionStateLog();
         var bytes = new byte[Math.Max(ChunkSize, 4096)];
@@ -630,7 +686,7 @@ public sealed partial class SqlFileJob
         stream.Seek(bom, SeekOrigin.Begin);
         var decoder = encoding.GetDecoder();
         var chars = new char[encoding.GetMaxCharCount(bytes.Length) + 2];
-        var splitter = new StreamingSqlSplitter(_request.Delimiter);
+        var splitter = new StreamingSqlSplitter(_request.Delimiter, backslashEscapes);
         var emitted = new List<StreamedStatement>();
         long charOffset = 0;
         var eof = false;

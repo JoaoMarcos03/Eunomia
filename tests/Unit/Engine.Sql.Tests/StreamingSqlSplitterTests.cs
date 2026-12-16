@@ -110,6 +110,32 @@ public sealed class StreamingSqlSplitterTests
         Assert.Equal((long)row.Length * 9_999, output[^1].Start);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(100)]
+    public void BackslashBeforeTheClosingQuoteEndsTheStringOnlyWithNoBackslashEscapes(int chunk)
+    {
+        const string sql = @"'C:\'; SELECT 1";
+
+        var off = SplitInChunks(sql, chunk, new StreamingSqlSplitter(";", backslashEscapes: false));
+        Assert.Equal([@"'C:\'", "SELECT 1"], [.. off.Select(s => s.Text)]);
+        Assert.False(off[0].Next.BackslashEscapes);
+        // Without NO_BACKSLASH_ESCAPES the string is still open: one statement, up to the end of the text.
+        Assert.Equal([sql], [.. SplitInChunks(sql, chunk, new StreamingSqlSplitter()).Select(s => s.Text)]);
+    }
+
+    [Fact]
+    public void ResumePointKeepsNoBackslashEscapes()
+    {
+        const string text = @"SELECT 1; SELECT 'C:\'; SELECT 2";
+        var first = SplitInChunks(text, 100, new StreamingSqlSplitter(";", backslashEscapes: false))[0];
+        var resumed = new StreamingSqlSplitter(first.Next);
+
+        Assert.False(resumed.BackslashEscapes);
+        Assert.Equal([@"SELECT 'C:\'", "SELECT 2"], [.. SplitInChunks(text[(int)first.Next.Offset..], 3, resumed).Select(s => s.Text)]);
+    }
+
     private static List<StreamedStatement> SplitInChunks(string text, int chunk, StreamingSqlSplitter splitter)
     {
         var output = new List<StreamedStatement>();
