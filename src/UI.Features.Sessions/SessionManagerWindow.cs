@@ -299,7 +299,7 @@ public sealed partial class SessionManagerWindow : Window
             s.Comment.Replace("\r\n", " ", StringComparison.Ordinal).Replace('\n', ' '))
         {
             Icon = VendorIcon(s),
-            Background = s.Color,
+            Background = s.DisplayColor,
             Tag = node,
         };
     }

@@ -145,7 +145,7 @@ public sealed partial class MainWindow
         var database = _tree.Tree.FocusedNode?.Database?.Name ?? open.Host.CurrentDatabase;
         var dialog = new RunSqlFileDialog(ServerText(open), paths, databases, database, selected);
         var target = RunTargetOverride is { } choose ? choose(dialog) : await RunSqlFileDialog.ShowAsync(this, dialog);
-        if (target is null)
+        if (target is null || !await ConfirmWritesAsync(open, string.Create(CultureInfo.InvariantCulture, $"Run {paths.Count} SQL file(s)?")))
         {
             return;
         }
@@ -390,10 +390,10 @@ public sealed partial class MainWindow
                 await MessageDialog.ShowAsync(this, "Interrupted import", $"Session \"{entry.Session}\" is not available.", MessageDialogButtons.Ok);
                 continue;
             }
-            if (open.Definition.ReadOnly)
+            if (!await ConfirmWritesAsync(open, $"Resume the import of \"{Path.GetFileName(entry.Path)}\"?"))
             {
-                // The import's statements change data: refused like a new Run SQL file, and the journal stays for later.
-                ShowEditError(ReadOnlyMessage(open));
+                // The import's statements change data: refused (read-only) or not confirmed like a new Run SQL file,
+                // and the journal stays for later.
                 continue;
             }
             RunningFiles = RunSqlFilesAsync(open, [], entry.Options.GetValueOrDefault("encoding") ?? SqlFile.AutoDetect, entry);

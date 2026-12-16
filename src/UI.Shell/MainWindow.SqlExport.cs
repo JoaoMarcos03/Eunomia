@@ -68,7 +68,7 @@ public sealed partial class MainWindow
         var servers = sessions.Catalog.Sessions
             .Where(s => s.Id != open.Definition.Id)
             .OrderBy(s => s.Path, StringComparer.OrdinalIgnoreCase)
-            .Select(s => new SqlExportServer(s.Id, s.Path, s.Color))
+            .Select(s => new SqlExportServer(s.Id, s.Path, s.DisplayColor))
             .ToList();
         var sameServer = new Dictionary<Guid, bool>();
         return new SqlExportTargets(

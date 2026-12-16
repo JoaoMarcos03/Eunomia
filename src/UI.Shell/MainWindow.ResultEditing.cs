@@ -101,6 +101,10 @@ public sealed partial class MainWindow
 
     private async Task<GridCommitResult> CommitResultRowAsync(ResultView entry, OpenSession session, TableDefinition table, IReadOnlyList<string> columns, GridRowCommit commit)
     {
+        if (!await ConfirmRowSaveAsync(session, commit))
+        {
+            return GridCommitResult.Failed;
+        }
         var grid = entry.Grid.Control;
         var changes = commit.Values.ToDictionary(v => columns[v.Key], v => new CellLiteral(v.Value.Text, v.Value.IsFunction), StringComparer.OrdinalIgnoreCase);
         _context.Status.Busy = "Saving row ...";

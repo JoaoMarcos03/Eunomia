@@ -121,8 +121,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Before an operation that writes (Run SQL file, CSV import): in a read-only session it says it cannot; with
-    /// "Ask before running statements that change data" it asks. Returns whether it may proceed.
+    /// Before an operation that writes (Run SQL file, CSV import, copy table): in a read-only session it says it cannot;
+    /// with "Ask before running statements that change data", or on a Production session (Q.3), it asks. Returns whether it may proceed.
     /// </summary>
     internal async Task<bool> ConfirmWritesAsync(OpenSession session, string question)
     {
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
             ShowEditError(ReadOnlyMessage(session));
             return false;
         }
-        return !session.Definition.ConfirmChanges || (await ConfirmAsync("Confirm changes", question + SessionLine(session))).Ok;
+        return !session.Definition.AsksBeforeWrites || (await ConfirmAsync("Confirm changes", question + SessionLine(session))).Ok;
     }
 
     /// <summary>Text of the transaction panel in the status bar: empty, "Transaction open" or "Uncommitted changes".</summary>

@@ -281,6 +281,10 @@ public sealed partial class MainWindow
                 return GridCommitResult.Failed;
             }
         }
+        if (!await ConfirmRowSaveAsync(session, commit))
+        {
+            return GridCommitResult.Failed;
+        }
         var changes = commit.Values.ToDictionary(v => names[v.Key], v => new CellLiteral(v.Value.Text, v.Value.IsFunction), StringComparer.OrdinalIgnoreCase);
         _context.Status.Busy = "Saving row ...";
         try

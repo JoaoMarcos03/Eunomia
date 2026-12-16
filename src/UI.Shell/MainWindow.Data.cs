@@ -448,6 +448,7 @@ public sealed partial class MainWindow
         var visible = Enumerable.Range(0, columns.Count).Where(i => !hidden.Contains(columns[i])).ToList();
         DataGrid.SessionColor = session.Color is { } rgb ? 0xFF000000 | rgb : 0;
         _browserSession = session;
+        ShowDataTabSession(session);
         DataGrid.IsReadOnly = !IsEditable(browser) || _browserSession?.Definition.ReadOnly == true;
         // Reloading the same table (F5, filter, sorting) keeps the focused cell and the scroll (appendix D A9).
         var same = previous is not null && previous.Table.Ref == browser.Table.Ref;

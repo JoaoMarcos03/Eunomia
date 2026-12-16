@@ -66,6 +66,8 @@ public sealed partial class SessionManagerWindow
     private CheckBox _logDml = null!;
     private CheckBox _readOnly = null!;
     private CheckBox _confirmChanges = null!;
+    private ComboBox _environment = null!;
+    private CheckBox _confirmOnProduction = null!;
     private CheckBox _metadataConnection = null!;
     private NumericUpDown _jobs = null!;
 
@@ -196,6 +198,7 @@ public sealed partial class SessionManagerWindow
         _fullStatus = f.Check("Get full table status");
         _cleartext = f.Check("Enable cleartext authentication");
         _forceUnicode = f.Check("Force Unicode (disable on old servers only)");
+        _environment = f.Row("Environment:", new ComboBox { ItemsSource = Enum.GetNames<SessionEnvironment>(), Width = 140, MinHeight = 24, HorizontalAlignment = HorizontalAlignment.Left });
         _colorPreset = new ComboBox { ItemsSource = ColorPresets.Select(c => c.Name).ToList(), Width = 140, MinHeight = 24 }.Named("Background color");
         _colorHex = new TextBox { Width = 90, PlaceholderText = "#RRGGBB", Margin = new Thickness(4, 0, 0, 0), MinHeight = 24, Padding = new Thickness(4, 2) }.Named("Background color (#RRGGBB)");
         _colorSwatch = new Border { Width = 22, Height = 22, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Margin = new Thickness(4, 0, 0, 0) };
@@ -210,10 +213,18 @@ public sealed partial class SessionManagerWindow
         _logDml = f.Check("DML queries (INSERT, UPDATE, ...)");
         _readOnly = f.Check("Read-only session (block data and structure changes)", 6);
         _confirmChanges = f.Check("Ask before running statements that change data or structure");
+        _confirmOnProduction = f.Check("On production, ask before anything that changes data or structure");
         _metadataConnection = f.Check("Separate connection for the tree and auto completion");
         _jobs = f.Number("Connections for exports and imports:", 1, 8);
         Wire(_startup, _hidePattern, _logPath);
-        Wire(_localTimeZone, _fullStatus, _cleartext, _forceUnicode, _logDdl, _logDml, _readOnly, _confirmChanges, _metadataConnection);
+        Wire(_localTimeZone, _fullStatus, _cleartext, _forceUnicode, _logDdl, _logDml, _readOnly, _confirmChanges, _confirmOnProduction, _metadataConnection);
+        _environment.SelectionChanged += (_, _) =>
+        {
+            if (!_loading)
+            {
+                OnFieldChanged();
+            }
+        };
         Wire(_queryTimeout, _keepAlive, _jobs);
         _colorPreset.SelectionChanged += (_, _) =>
         {
@@ -381,6 +392,13 @@ public sealed partial class SessionManagerWindow
             _logDml.IsChecked = d.LogDml;
             _readOnly.IsChecked = d.ReadOnly;
             _confirmChanges.IsChecked = d.ConfirmChanges;
+            _environment.SelectedIndex = (int)d.Environment;
+            _confirmOnProduction.IsChecked = d.ConfirmOnProduction;
+            _confirmOnProduction.IsEnabled = d.Environment == SessionEnvironment.Production;
+            if (d.Color is null && d.DisplayColor is { } env)
+            {
+                _colorSwatch.Background = new SolidColorBrush(Color.FromRgb((byte)(env >> 16), (byte)(env >> 8), (byte)env));
+            }
             _metadataConnection.IsChecked = d.MetadataConnection;
             _jobs.Value = d.JobConnections;
 
@@ -444,13 +462,17 @@ public sealed partial class SessionManagerWindow
         d.CleartextAuth = _cleartext.IsChecked == true;
         d.ForceUnicode = _forceUnicode.IsChecked == true;
         d.Color = ParseColor(_colorHex.Text);
-        _colorSwatch.Background = d.Color is { } c ? new SolidColorBrush(Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c)) : Brushes.Transparent;
         d.HideDatabasePattern = _hidePattern.Text ?? string.Empty;
         d.LogFilePath = _logPath.Text ?? string.Empty;
         d.LogDdl = _logDdl.IsChecked == true;
         d.LogDml = _logDml.IsChecked == true;
         d.ReadOnly = _readOnly.IsChecked == true;
         d.ConfirmChanges = _confirmChanges.IsChecked == true;
+        d.Environment = _environment.SelectedIndex is >= 0 and var e && Enum.IsDefined((SessionEnvironment)e) ? (SessionEnvironment)e : SessionEnvironment.None;
+        d.ConfirmOnProduction = _confirmOnProduction.IsChecked == true;
+        _confirmOnProduction.IsEnabled = d.Environment == SessionEnvironment.Production;
+        // The swatch shows the colour the session will have: its own, else the environment's default (Q.3).
+        _colorSwatch.Background = d.DisplayColor is { } c ? new SolidColorBrush(Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c)) : Brushes.Transparent;
         d.MetadataConnection = _metadataConnection.IsChecked == true;
         d.JobConnections = (int)(_jobs.Value ?? 2);
 
