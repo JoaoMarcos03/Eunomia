@@ -36,7 +36,7 @@ HeidiSQL 12.21's performance and stability problems are architectural, not isola
 
 ### Decisions for the product owner
 
-1. **License.** Still to decide. The goal is to generate revenue (donations or a paid Enterprise edition); until the decision, the provisional rules of ADR-16 apply.
+1. **License.** Decided on 16 Dec 2026: open core, with a GPL-3.0 core, a clean room and a CLA for contributions, so that a paid Enterprise edition stays possible (ADR-16).
 2. **Team.** Does it have experience in C# or in C++? With strong C++, the recommendation becomes Qt 6.
 3. **Budget.** Is there money for code signing and crash reporting?
 
@@ -1536,7 +1536,7 @@ If Avalonia fails only on text and menus: WinForms now, Avalonia once there is c
 | 2 | What experience does the team have: C#, C++, neither? | Strong C++ with Qt changes the recommendation to Qt 6 |
 | 3 | Is there a budget for code signing, crash reporting (Sentry SaaS) and any paid components? | Code signing is needed to distribute without SmartScreen warnings; the rest has free alternatives |
 
-State on 30 Sep 2026: question 1 is still open, with provisional rules in ADR-16; questions 2 and 3 have no answer yet.
+State on 30 Sep 2026: questions 2 and 3 have no answer yet. Question 1 was answered on 16 Dec 2026: GPL-3.0 core, open core (ADR-16).
 
 ## 21. Application Architecture
 
@@ -1962,7 +1962,7 @@ GitHub milestones: M0 (phase 0), M1 (1), M2 "Shell" (2), M3 "Connected" (3–4),
 
 ## 29. Decision Log
 
-Twenty decisions, each becoming an ADR in `docs/adr/`; two stay open: ADR-02 is subject to the spike and ADR-16 depends on question 1 of section 20.3. ADR-19 closed on 30 Sep 2026.
+Twenty decisions, each becoming an ADR in `docs/adr/`; two stayed open: ADR-02 was subject to the spike and ADR-16 depended on question 1 of section 20.3 (decided on 16 Dec 2026). ADR-19 closed on 30 Sep 2026.
 
 | ID | Decision | Options | Choice | Reason | Trade-offs | Risk | Review when |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1981,7 +1981,7 @@ Twenty decisions, each becoming an ADR in `docs/adr/`; two stay open: ADR-02 is 
 | ADR-13 | Autocomplete | Heuristic, ANTLR + c3, LSP | Heuristic (parity) in the MVP; ANTLR + c3 later | Parity first, precision later | Less contextual suggestions in the MVP | Ambiguous grammar (\~3,000 ambiguities) | Phase 11 |
 | ADR-14 | Schema Visualizer | Native + MSAGL, WebView2 + React Flow, native + ELK | Native + MSAGL behind `IGraphLayout` | Consistent UI and keyboard | MSAGL has been idle since 2021 | Layout quality | Benchmark with 1,000 tables |
 | ADR-15 | Plugins | None, internal, public | Internal interfaces; a public API only after v1 | Avoid freezing APIs early | No third-party extensions at first | Community requests | After v1 |
-| ADR-16 | License and clean room | Proprietary clean room, GPL with reuse, open core | **Open** (question 1 of 20.3). Until it is decided: clean room (no code copied from HeidiSQL), all copyright held by the author (contributions only with a CLA). Recommendation: open core, with a GPL-3.0 core and a closed-source Enterprise edition | Keeps every option open | A clean room costs process | Contamination by copying | The author's answer |
+| ADR-16 | License and clean room | Proprietary clean room, GPL with reuse, open core | **Decided** (16 Dec 2026): open core, with the core under GPL-3.0-only; clean room kept (no code copied from HeidiSQL), all copyright held by the author (contributions only with a CLA), so a closed-source Enterprise edition stays possible | Open source without closed forks of the core, while keeping the paid edition possible | A clean room costs process; a CLA discourages some contributors | Contamination by copying; a GPL-incompatible dependency | A closed edition about to ship, or a dependency changing license |
 | ADR-17 | Output compatibility | Our own format, byte for byte | Byte for byte with HeidiSQL, except the D6 bugs | Scripts and people depend on the format | Inheriting quirks (e.g. a literal `\N` NULL in Excel CSV) | Incomplete golden files | — |
 | ADR-18 | Regex filter engine | .NET backtracking regex, NonBacktracking, a port of TRegExpr | .NET regex (IgnoreCase, CultureInvariant) with a 50 ms timeout | Supports lookahead like TRegExpr; NonBacktracking mode does not | Small syntax differences (e.g. Unicode `\d` in .NET) | Divergence in rare cases | The 40-case suite fails |
 | ADR-19 | UX divergences D9 and D10 | Keep, change, preference | **Decided** (30 Sep 2026). D9: the query runs on the focused session, as in HeidiSQL, with an indicator of the target session and a "pin tab to session" option. D10: the same as HeidiSQL, without a preference | Familiarity | A new indicator on the tab | Running on production by mistake (D9), mitigated by the indicator | User feedback |

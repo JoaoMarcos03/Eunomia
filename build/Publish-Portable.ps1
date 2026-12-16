@@ -28,6 +28,8 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 # Only the executable and the native libraries (no .pdb).
 Get-ChildItem $aot -File | Where-Object { $_.Extension -in '.exe', '.dll' } | Copy-Item -Destination $stage
 Copy-Item (Join-Path $RepoRoot 'docs\user-guide.md') (Join-Path $stage 'README.md')
+# GPL-3.0 (ADR-16): the license text travels with the binaries.
+Copy-Item (Join-Path $RepoRoot 'LICENSE') (Join-Path $stage 'LICENSE.txt')
 if ($Portable) {
     Set-Content -Path (Join-Path $stage 'portable_settings.json') -Value '{}' -Encoding UTF8
 }

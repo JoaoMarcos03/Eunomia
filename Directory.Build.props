@@ -13,6 +13,12 @@
          GitHub. Local builds have none, unless given with -p:EunomiaBuild=<N>. UI.Shell embeds it. -->
     <EunomiaBuild Condition="'$(EunomiaBuild)' == ''">$(GITHUB_RUN_NUMBER)</EunomiaBuild>
 
+    <!-- License (ADR-16): GPL-3.0 core, copyright held by the author; text in LICENSE. -->
+    <Authors>João Marcos</Authors>
+    <Copyright>Copyright © 2026 João Marcos</Copyright>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/JoaoMarcos03/Eunomia</PackageProjectUrl>
+
     <!-- AOT and trimming analyzers in every project (spec section 22). -->
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableAotAnalyzer>true</EnableAotAnalyzer>

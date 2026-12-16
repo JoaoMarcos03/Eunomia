@@ -32,6 +32,7 @@ linux-*)
     chmod +x "$app/Eunomia"
     cp "$root/assets/brand/png/eunomia-256.png" "$app/eunomia.png"
     cp "$root/docs/user-guide.md" "$app/README.md"
+    cp "$root/LICENSE" "$app/LICENSE"  # GPL-3.0 (ADR-16): the license text travels with the binaries.
     cat > "$app/eunomia.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
@@ -103,10 +104,11 @@ osx-*)
 </plist>
 EOF
     cp "$root/docs/user-guide.md" "$stage/README.md"
+    cp "$root/LICENSE" "$stage/LICENSE"  # GPL-3.0 (ADR-16): the license text travels with the binaries.
     # Ad-hoc signature: arm64 binaries must be signed to run.
     codesign --force --deep --sign - "$app"
     (cd "$stage" && ditto -c -k --keepParent Eunomia.app "$out/$name.zip")
-    (cd "$stage" && zip -q "$out/$name.zip" README.md)
+    (cd "$stage" && zip -q "$out/$name.zip" README.md LICENSE)
     echo "$out/$name.zip"
     ;;
 *)
